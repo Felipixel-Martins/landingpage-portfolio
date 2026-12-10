@@ -3,6 +3,9 @@ import vue from "@vitejs/plugin-vue";
 import glsl from "vite-plugin-glsl";
 
 export default defineConfig({
+  // Adicione esta linha, o valor deve ser o nome do seu repositório GitHub
+  base: '/landingpage-portfolio/',
+
   plugins: [
     vue(),
     glsl({
