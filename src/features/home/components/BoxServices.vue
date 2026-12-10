@@ -102,28 +102,56 @@ onBeforeUnmount(() => {
 });
 
 const handleTimelineCreated = (timeline: gsap.core.Timeline, delay: number) => {
-  const updatedTimelines = [...timelines.value, { timeline, delay }];
-  timelines.value = updatedTimelines;
+  const existingIndex = timelines.value.findIndex((item) => item.delay === delay);
+  if (existingIndex !== -1) {
+    const updatedTimelines = [...timelines.value];
+    updatedTimelines[existingIndex] = { timeline, delay };
+    timelines.value = updatedTimelines;
+  } else {
+    timelines.value = [...timelines.value, { timeline, delay }];
+  }
 };
 
 const SERVICES_EN = [
-  { name: "Three.js & WebGL" },
-  { name: "Node.js & WebSockets" },
-  { name: "React & Vue" },
-  { name: "Kubernetes & Redis" },
-  { name: "Real-time Multiplayer" },
+  { name: "HTML5 & CSS3" },
+  { name: "Responsive Design" },
+  { name: "JavaScript" },
+  { name: "TypeScript" },
+  { name: "React" },
+  { name: "Node.js" },
+  { name: "PHP & MySQL" },
+  { name: "Figma" },
+  { name: "Git & GitHub" },
+] as const satisfies { name: string }[];
+
+const SERVICES_PT = [
+  { name: "HTML5 & CSS3" },
+  { name: "Design Responsivo" },
+  { name: "JavaScript" },
+  { name: "TypeScript" },
+  { name: "React" },
+  { name: "Node.js" },
+  { name: "PHP & MySQL" },
+  { name: "Figma" },
+  { name: "Git & GitHub" },
 ] as const satisfies { name: string }[];
 
 const SERVICES_DE = [
-  { name: "Three.js & WebGL" },
-  { name: "Node.js & WebSockets" },
-  { name: "React & Vue" },
-  { name: "Kubernetes & Redis" },
-  { name: "Echtzeit-Mehrspieler" },
+  { name: "HTML5 & CSS3" },
+  { name: "Responsives Design" },
+  { name: "JavaScript" },
+  { name: "TypeScript" },
+  { name: "React" },
+  { name: "Node.js" },
+  { name: "PHP & MySQL" },
+  { name: "Figma" },
+  { name: "Git & GitHub" },
 ] as const satisfies { name: string }[];
 
 const services = computed(() => {
-  return locale.value === "en" ? SERVICES_EN : SERVICES_DE;
+  if (locale.value === "pt") return SERVICES_PT;
+  if (locale.value === "de") return SERVICES_DE;
+  return SERVICES_EN;
 });
 </script>
 
@@ -140,7 +168,7 @@ const services = computed(() => {
           />
         </div>
         <div class="box-services-list">
-          <div class="box-services-list-item" v-for="(service, index) in services" :key="service.name">
+          <div class="box-services-list-item" v-for="(service, index) in services" :key="index">
             <p class="box-services-list-item-name">
               <AppearingText
                 :text="service.name"
@@ -177,8 +205,8 @@ const services = computed(() => {
   }
 
   @include mixins.landscape-large {
-    width: 380px;
-    max-width: calc(var(--svw) * 36);
+    width: 440px;
+    max-width: calc(var(--svw) * 38);
   }
 
   &::after,
@@ -235,9 +263,10 @@ const services = computed(() => {
   }
 
   &-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-md);
+    row-gap: var(--space-xs);
 
     &-item {
       display: flex;

@@ -6,8 +6,10 @@ import Link from "../../../components/Link.vue";
 import NextProject from "./NextProject.vue";
 import { locale } from "../../../i18n/store";
 import { previews } from "../../../content/projects/previews";
+import { syncProjectsWithGithub } from "../../../content/projects/githubSync";
 import { ref, computed, watch, onMounted } from "vue";
 
+import type { Locale } from "../../../i18n/types";
 import type { ProjectContent, ProjectPreview } from "../../../content/types";
 
 const { content, projectId } = defineProps<{
@@ -18,8 +20,9 @@ const { content, projectId } = defineProps<{
 const loadedPreviews = ref<ProjectPreview[] | null>(null);
 
 const loadPreviews = async () => {
-  const module = await previews[locale.value as keyof typeof previews]();
-  loadedPreviews.value = module.default;
+  const currentLocale = locale.value as Locale;
+  const module = await previews[currentLocale]();
+  loadedPreviews.value = await syncProjectsWithGithub(module.default, currentLocale);
 };
 
 const nextProject = computed(() => {

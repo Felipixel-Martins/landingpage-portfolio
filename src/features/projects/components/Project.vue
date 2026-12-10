@@ -1,26 +1,41 @@
 <script setup lang="ts">
 import { projectId, projectVisible, recentProjectId } from "../../../composables/useRouteObserver";
 import { isTransitioning } from "../../../composables/useProjectTransition";
-import { ref, watch } from "vue";
-import { projectModules } from "../../../content/projects";
+import { ref, watch, computed } from "vue";
+import { projectIds, projectModules } from "../../../content/projects";
+import { fetchDynamicProjectContent } from "../../../content/projects/githubSync";
 import ProjectContent from "./ProjectContent.vue";
 import Footer from "../../../components/Footer.vue";
 import { locale } from "../../../i18n/store";
 import { lenis } from "../../../composables/useScroll";
 
 import type { Locale } from "../../../i18n/types";
+import type { ProjectContent as ProjectContentType } from "../../../content/types";
 
 const loading = ref(true);
-const content = ref(null);
+const content = ref<ProjectContentType | null>(null);
 const error = ref<Error | null>(null);
 
+const themeClass = computed(() => {
+  if (!recentProjectId.value) return null;
+  return projectIds.includes(recentProjectId.value) ? `project-${recentProjectId.value}` : "project-dynamic";
+});
+
 const fetchProject = async (project: string | undefined) => {
+  if (!project) return;
+  loading.value = true;
   try {
-    const module = await projectModules[locale.value as Locale][project as string].default;
-    content.value = module;
-    loading.value = false;
+    const currentLocale = locale.value as Locale;
+    const staticModule = projectModules[currentLocale]?.[project];
+    if (staticModule?.default) {
+      content.value = staticModule.default;
+    } else {
+      const dynamicContent = await fetchDynamicProjectContent(project, currentLocale);
+      if (!dynamicContent) throw new Error(`Project ${project} not found`);
+      content.value = dynamicContent;
+    }
   } catch (err) {
-    error.value = new Error(`Failed to fetch project ${project}`);
+    error.value = err instanceof Error ? err : new Error(`Failed to fetch project ${project}`);
   } finally {
     loading.value = false;
   }
@@ -51,7 +66,7 @@ watch(
     ref="projectRef"
     :class="[
       'project',
-      recentProjectId !== null && `project-${recentProjectId}`,
+      themeClass,
       isTransitioning && `project-transitioning`,
       projectVisible && `project-visible`,
     ]"
@@ -62,7 +77,7 @@ watch(
         :content="content"
         :projectId="recentProjectId"
       />
-      <Footer :class="['project-footer', `project-${recentProjectId}`]"></Footer>
+      <Footer :class="['project-footer', themeClass]"></Footer>
     </div>
   </div>
 </template>

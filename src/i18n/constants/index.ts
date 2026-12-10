@@ -3,6 +3,10 @@ export const LOCALES = {
     iso: "en-US",
     name: "English",
   },
+  pt: {
+    iso: "pt-BR",
+    name: "Português",
+  },
   de: {
     iso: "de-DE",
     name: "Deutsch",

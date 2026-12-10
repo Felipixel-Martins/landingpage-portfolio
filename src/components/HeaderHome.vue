@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import HeaderLink from "./HeaderLink.vue";
-import { onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { t } from "../i18n/utils/translate";
+import { locale } from "../i18n/store";
 import { lenis } from "../composables/useScroll";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useHeaderTheme } from "../composables/useHeaderTheme";
@@ -15,26 +16,39 @@ const handleLinkClick = (link: string) => {
 type ActiveLink = "about" | "projects" | "contact";
 const activeLink = ref<ActiveLink | null>(null);
 const sections: ActiveLink[] = ["about", "projects", "contact"];
-const ariaLabels = {
+const ariaLabels = computed(() => ({
   about: t("about"),
   projects: t("projects"),
   contact: t("contact"),
-};
+}));
 
 const isMounted = ref(false);
-
-const barStyle = ref({ transform: "" });
-const ITEM_WIDTH = 128;
+const linksContainerRef = ref<HTMLElement | null>(null);
+const barStyle = ref<{ transform: string; width: string }>({ transform: "translateX(0px)", width: "112px" });
 
 const { isDarkTheme, hasScrolledIntoView } = useHeaderTheme();
 
 const updateBarPosition = () => {
-  const index = sections.indexOf(activeLink.value as ActiveLink);
-  const left = index * ITEM_WIDTH;
+  if (!activeLink.value || !linksContainerRef.value) return;
+  const index = sections.indexOf(activeLink.value);
+  if (index === -1) return;
+  const linkElements = linksContainerRef.value.querySelectorAll<HTMLElement>(".header-home-link");
+  const activeEl = linkElements[index];
+  if (!activeEl) return;
+
+  // Subtract the 3px container padding because .header-home-bar sits at left: 3px
+  const left = activeEl.offsetLeft - 3;
+  const width = activeEl.offsetWidth;
   barStyle.value = {
     transform: `translateX(${left}px)`,
+    width: `${width}px`,
   };
 };
+
+watch(locale, async () => {
+  await nextTick();
+  updateBarPosition();
+});
 
 onMounted(() => {
   sections.forEach((section) => {
@@ -50,20 +64,31 @@ onMounted(() => {
         activeLink.value = section;
         updateBarPosition();
       },
-      onLeave: () => (activeLink.value = null),
-      onLeaveBack: () => (activeLink.value = null),
+      onLeave: () => {
+        if (activeLink.value === section) activeLink.value = null;
+      },
+      onLeaveBack: () => {
+        if (activeLink.value === section) activeLink.value = null;
+      },
     });
   });
 
+  window.addEventListener("resize", updateBarPosition);
+  document.fonts?.ready.then(() => {
+    updateBarPosition();
+  });
   ScrollTrigger.refresh();
-
   isMounted.value = true;
+});
+
+onUnmounted(() => {
+  window.removeEventListener("resize", updateBarPosition);
 });
 </script>
 
 <template>
   <div :class="['header-home', { 'header-home-mounted': isMounted, 'header-home-isProjectPage': projectId !== null }]">
-    <div :class="['header-home-links', { 'header-home-links-dark': isDarkTheme }]">
+    <div ref="linksContainerRef" :class="['header-home-links', { 'header-home-links-dark': isDarkTheme }]">
       <div
         :class="[
           'header-home-bar',
@@ -142,11 +167,12 @@ onMounted(() => {
     top: 3px;
     left: 3px;
     height: calc(100% - 6px);
-    width: 128px;
+    min-width: 112px;
     background: var(--color-orange-400);
     border-radius: 100px;
     transition:
       transform 0.3s var(--ease-smooth),
+      width 0.3s var(--ease-smooth),
       opacity 0.1s ease-in-out,
       background-color 0.1s ease-in-out;
     z-index: 1;
@@ -170,7 +196,6 @@ onMounted(() => {
     background: none;
     transition: color 0.1s ease-in-out;
     font-size: var(--font-size-md);
-    width: 128px;
     white-space: nowrap;
     text-transform: uppercase;
 

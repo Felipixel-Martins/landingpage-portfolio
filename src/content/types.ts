@@ -26,4 +26,8 @@ export interface ProjectPreview {
   slug: string;
   thumbnail: string;
   description: string;
+  tags?: TagVariant[];
+  category?: string;
+  live?: string;
+  source?: string;
 }

@@ -1,78 +1,197 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from "vue";
 import { previews } from "../../../content/projects/previews";
+import { githubSyncLoading, syncProjectsWithGithub } from "../../../content/projects/githubSync";
 import { locale } from "../../../i18n/store";
-import PreviewCard from "../../projects/components/PreviewCard.vue";
 import NotchSection from "../../../components/NotchSection.vue";
 import Banner from "../../../components/Banner.vue";
+import Link from "../../../components/Link.vue";
+import Tag from "../../../components/Tag.vue";
+import ArrowRightLong from "../../../components/icons/ArrowRightLong.vue";
+import ProjectsSpiral from "../../projects/components/ProjectsSpiral.vue";
 import { t } from "../../../i18n/utils/translate";
-import { isFeatureEnabled } from "../../../utils/features";
+import { playSound } from "../../sounds/utils/sounds";
 
+import type { Locale } from "../../../i18n/types";
 import type { ProjectPreview } from "../../../content/types";
 
-const loadedPreviews = ref<ProjectPreview[] | null>(null);
+type ViewMode = "spiral" | "list";
+
+const loadedPreviews = ref<ProjectPreview[]>([]);
+const viewMode = ref<ViewMode>("spiral");
 
 const emit = defineEmits<{
   (e: "loaded", previews: ProjectPreview[]): void;
 }>();
 
-const loadPreviews = async () => {
+const loadPreviews = async (forceGithubSync = false) => {
   if (!locale.value) return;
-  const func = previews[locale.value as keyof typeof previews];
+  const currentLocale = locale.value as Locale;
+  const func = previews[currentLocale];
   if (!func) return;
   const module = await func();
-  loadedPreviews.value = module.default;
-  emit("loaded", module.default);
+
+  // Render curated previews immediately, then auto-merge any new folders pushed to GitHub
+  if (!loadedPreviews.value.length && !forceGithubSync) {
+    loadedPreviews.value = module.default;
+    emit("loaded", module.default);
+  }
+
+  const synced = await syncProjectsWithGithub(module.default, currentLocale, forceGithubSync);
+  loadedPreviews.value = synced;
+  emit("loaded", synced);
 };
 
-watch(locale, loadPreviews);
+const handleForceSync = () => {
+  if (githubSyncLoading.value) return;
+  playSound("click");
+  loadPreviews(true);
+};
 
-onMounted(loadPreviews);
+const setViewMode = (mode: ViewMode) => {
+  if (viewMode.value === mode) return;
+  playSound("click");
+  viewMode.value = mode;
+};
+
+watch(locale, () => loadPreviews(false));
+
+onMounted(() => loadPreviews(false));
 </script>
 
 <template>
-  <div class="projects">
+  <section class="projects">
     <NotchSection class="projects-notch-start" />
     <NotchSection class="projects-notch-end" />
-    <div class="grid">
+
+    <div class="projects-header grid">
       <div class="projects-title">
         <Banner class="projects-title-banner" :copy="t('selected')" size="sm" animated />
         <h2 class="projects-title-copy">{{ t("projects") }}</h2>
+        <p class="projects-title-subtitle">{{ t("projects-subtitle") }}</p>
+      </div>
+
+      <div class="projects-controls">
+        <button
+          type="button"
+          class="projects-sync-btn"
+          :class="{ 'is-loading': githubSyncLoading }"
+          :title="t('sync-github')"
+          data-cursor="circle-white"
+          data-hoversound="hover"
+          @click="handleForceSync"
+        >
+          <svg class="projects-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" stroke-linecap="round" />
+            <polyline points="21 3 21 9 15 9" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>{{ t("sync-github") }}</span>
+        </button>
+
+        <div class="projects-mode-switch" role="tablist" aria-label="View mode">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="viewMode === 'spiral'"
+            class="projects-mode-btn"
+            :class="{ 'is-active': viewMode === 'spiral' }"
+            data-cursor="circle-white"
+            data-hoversound="hover"
+            @click="setViewMode('spiral')"
+          >
+            {{ t("spiral") }}
+          </button>
+          <span class="projects-mode-dot" aria-hidden="true">•</span>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="viewMode === 'list'"
+            class="projects-mode-btn"
+            :class="{ 'is-active': viewMode === 'list' }"
+            data-cursor="circle-white"
+            data-hoversound="hover"
+            @click="setViewMode('list')"
+          >
+            {{ t("list") }}
+          </button>
+        </div>
       </div>
     </div>
-    <div class="grid">
-      <div class="projects-cards">
-        <PreviewCard v-for="preview in loadedPreviews" :key="preview.title" :preview="preview" />
-        <PreviewCard v-if="isFeatureEnabled('startProject')" />
+
+    <div v-if="viewMode === 'spiral' && loadedPreviews.length" class="projects-spiral-wrapper">
+      <ProjectsSpiral :previews="loadedPreviews" />
+    </div>
+
+    <div v-else-if="viewMode === 'list' && loadedPreviews.length" class="grid projects-list-grid">
+      <div class="projects-list">
+        <Link
+          v-for="(preview, idx) in loadedPreviews"
+          :key="preview.slug"
+          :to="`/project/${preview.slug}`"
+          :aria-label="t('switch-to-project', { project: preview.title })"
+          class="projects-list-item children-unclickable"
+          data-cursor="arrow"
+          data-sound="click"
+          data-hoversound="hover"
+        >
+          <span class="projects-list-index">{{ String(idx + 1).padStart(2, "0") }}</span>
+
+          <div class="projects-list-thumb">
+            <img :src="preview.thumbnail" :alt="preview.title" loading="lazy" />
+          </div>
+
+          <div class="projects-list-body">
+            <div class="projects-list-top">
+              <h3 class="projects-list-name">{{ preview.title }}</h3>
+              <span v-if="preview.category" class="projects-list-category">{{ preview.category }}</span>
+            </div>
+            <p class="projects-list-desc">{{ preview.description }}</p>
+            <div v-if="preview.tags?.length" class="projects-list-tags">
+              <Tag v-for="tag in preview.tags" :key="tag" :variant="tag" />
+            </div>
+          </div>
+
+          <div class="projects-list-arrow">
+            <ArrowRightLong class="projects-list-arrow-icon" />
+          </div>
+        </Link>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <style scoped lang="scss">
 .projects {
+  --color-text-400: #f4f4f5;
+  --color-grayscale-400: #3f3f46;
+
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   position: relative;
   width: 100%;
-  gap: var(--space-xl);
-  padding-left: var(--space-outer);
-  padding-right: var(--space-outer);
-  background-color: var(--color-beige-400);
   min-height: calc(var(--lvh) * 100 + var(--radius-xxl));
   padding-top: 96px;
   padding-bottom: 96px;
+  background-color: #09090b;
+  color: #f4f4f5;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 46px 46px;
 
   @include mixins.mq("md") {
-    padding-top: 144px;
-    padding-bottom: 144px;
-    gap: var(--space-xxl);
+    padding-top: 120px;
+    padding-bottom: 120px;
   }
 
-  @include mixins.mq("lg") {
-    gap: var(--space-xxxl);
+  &-header {
+    width: 100%;
+    padding-left: var(--space-outer);
+    padding-right: var(--space-outer);
+    row-gap: var(--space-lg);
+    align-items: end;
+    z-index: 3;
   }
 
   &-title {
@@ -81,16 +200,17 @@ onMounted(loadPreviews);
     grid-column: 1 / 13;
 
     @include mixins.mq("md") {
-      grid-column: 1 / 10;
+      grid-column: 1 / 7;
     }
 
     @include mixins.mq("lg") {
-      grid-column: 3 / 8;
+      grid-column: 2 / 7;
     }
 
     &-copy {
       font-weight: 900;
       letter-spacing: 0.02em;
+      color: #ffffff;
       font-size: var(--font-size-title-md);
 
       @include mixins.mq("sm") {
@@ -99,6 +219,17 @@ onMounted(loadPreviews);
 
       @include mixins.mq("xl") {
         font-size: var(--font-size-title-xl);
+      }
+    }
+
+    &-subtitle {
+      margin-top: var(--space-xs);
+      font-size: var(--font-size-sm);
+      color: #a1a1aa;
+      max-width: 520px;
+
+      @include mixins.mq("md") {
+        font-size: var(--font-size-md);
       }
     }
 
@@ -115,14 +246,246 @@ onMounted(loadPreviews);
     }
   }
 
+  &-controls {
+    grid-column: 1 / 13;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-md);
+
+    @include mixins.mq("md") {
+      grid-column: 7 / 13;
+      justify-content: flex-end;
+    }
+
+    @include mixins.mq("lg") {
+      grid-column: 7 / 12;
+    }
+  }
+
+  &-sync-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #d4d4d8;
+    font-family: "ProFontWindows", monospace;
+    font-size: var(--font-size-xs);
+    cursor: pointer;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease,
+      color 0.2s ease;
+
+    &:hover {
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #ffffff;
+      background-color: rgba(56, 189, 248, 0.1);
+    }
+
+    &.is-loading .projects-sync-icon {
+      animation: spinSync 1s linear infinite;
+    }
+  }
+
+  &-sync-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  @keyframes spinSync {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  &-mode-switch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 8px 14px;
+    font-family: "ProFontWindows", monospace;
+    font-size: var(--font-size-md);
+    letter-spacing: 0.06em;
+  }
+
+  &-mode-btn {
+    background: none;
+    border: none;
+    padding: 4px 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: inherit;
+    color: #71717a;
+    transition:
+      color 0.2s ease,
+      transform 0.2s ease;
+
+    &:hover {
+      color: #e4e4e7;
+    }
+
+    &.is-active {
+      color: #ffffff;
+      font-weight: 700;
+    }
+  }
+
+  &-mode-dot {
+    color: #ffffff;
+    opacity: 0.85;
+    font-size: 12px;
+  }
+
+  &-spiral-wrapper {
+    width: 100%;
+    margin-top: var(--space-sm);
+  }
+
+  &-list-grid {
+    width: 100%;
+    padding-left: var(--space-outer);
+    padding-right: var(--space-outer);
+    margin-top: var(--space-xl);
+  }
+
+  &-list {
+    grid-column: 1 / 13;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+
+    @include mixins.mq("lg") {
+      grid-column: 2 / 12;
+    }
+
+    &-item {
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      border-radius: var(--radius-xl);
+      background-color: rgba(24, 24, 27, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+
+      @include mixins.mq("md") {
+        grid-template-columns: 44px 168px 1fr 44px;
+        gap: var(--space-lg);
+        padding: var(--space-md) var(--space-lg);
+      }
+
+      &:hover {
+        background-color: rgba(39, 39, 42, 0.85);
+        border-color: rgba(56, 189, 248, 0.45);
+        transform: translateX(4px);
+
+        .projects-list-arrow-icon {
+          transform: translateX(4px);
+          --icon-color: #38bdf8;
+        }
+      }
+    }
+
+    &-index {
+      font-family: "ProFontWindows", monospace;
+      font-size: var(--font-size-md);
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    &-thumb {
+      display: none;
+      width: 168px;
+      aspect-ratio: 16 / 9;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background-color: #18181b;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+
+      @include mixins.mq("md") {
+        display: block;
+      }
+
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+    }
+
+    &-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    &-top {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    &-name {
+      font-size: var(--font-size-title-xs);
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    &-category {
+      font-family: "ProFontWindows", monospace;
+      font-size: var(--font-size-xs);
+      color: #71717a;
+      text-transform: uppercase;
+    }
+
+    &-desc {
+      font-size: var(--font-size-sm);
+      color: #a1a1aa;
+    }
+
+    &-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    &-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      &-icon {
+        width: 22px;
+        --icon-color: #a1a1aa;
+        transition: transform 0.2s ease;
+      }
+    }
+  }
+
   &-notch {
     &-start {
       position: absolute;
       top: 0;
       left: 0;
       transform: translateY(-100%);
-      color: var(--color-beige-400);
-      --icon-color: var(--color-beige-400);
+      color: #09090b;
+      --icon-color: #09090b;
     }
 
     &-end {
@@ -131,28 +494,6 @@ onMounted(loadPreviews);
       left: 0;
       color: var(--color-beige-600);
       --icon-color: var(--color-beige-600);
-    }
-  }
-
-  &-cards {
-    max-width: 100%;
-    flex: 1;
-    grid-column: 1 / span 12;
-    display: grid;
-    gap: var(--space-lg);
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-
-    @include mixins.mq("md") {
-      grid-column: 1 / span 12;
-    }
-
-    @include mixins.mq("lg") {
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      grid-column: 3 / span 8;
-    }
-
-    @include mixins.mq("xl") {
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
     }
   }
 }

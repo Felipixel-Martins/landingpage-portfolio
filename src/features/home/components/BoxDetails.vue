@@ -93,8 +93,14 @@ onBeforeUnmount(() => {
 });
 
 const handleTimelineCreated = (timeline: gsap.core.Timeline, delay: number) => {
-  const updatedTimelines = [...timelines.value, { timeline, delay }];
-  timelines.value = updatedTimelines;
+  const existingIndex = timelines.value.findIndex((item) => item.delay === delay);
+  if (existingIndex !== -1) {
+    const updatedTimelines = [...timelines.value];
+    updatedTimelines[existingIndex] = { timeline, delay };
+    timelines.value = updatedTimelines;
+  } else {
+    timelines.value = [...timelines.value, { timeline, delay }];
+  }
 };
 </script>
 
@@ -104,7 +110,7 @@ const handleTimelineCreated = (timeline: gsap.core.Timeline, delay: number) => {
       <div class="box-details-content">
         <div class="box-details-title">
           <AppearingText
-            text="David"
+            text="Felipe"
             :steps="1"
             :duration="0.35"
             @timeline:created="(tl: gsap.core.Timeline) => handleTimelineCreated(tl, 0)"
@@ -114,9 +120,9 @@ const handleTimelineCreated = (timeline: gsap.core.Timeline, delay: number) => {
           <div class="box-details-item">
             <PinIcon class="box-details-icon" />
             <AppearingText
-              v-if="t('germany')"
+              v-if="t('brazil')"
               class="box-details-content-copy"
-              :text="t('germany')"
+              :text="t('brazil')"
               :steps="3"
               :duration="0.35"
               @timeline:created="(tl: gsap.core.Timeline) => handleTimelineCreated(tl, 0.1)"

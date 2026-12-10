@@ -5,7 +5,6 @@ import Clickable from "./Clickable.vue";
 import LangSwitch from "./LangSwitch.vue";
 import NotchSection from "./NotchSection.vue";
 import { t } from "../i18n/utils/translate";
-import { locale } from "../i18n/store";
 import ButtonRound from "./ButtonRound.vue";
 import { lenis } from "../composables/useScroll";
 import ArrowRightLong from "./icons/ArrowRightLong.vue";
@@ -20,7 +19,6 @@ const handleBackToTop = () => {
 };
 
 const { withSocial = true } = defineProps<Props>();
-const showAttribution = import.meta.env.VITE_SHOW_ATTRIBUTION !== "false";
 </script>
 
 <template>
@@ -42,65 +40,24 @@ const showAttribution = import.meta.env.VITE_SHOW_ATTRIBUTION !== "false";
       <div class="footer-top">
         <Social v-if="withSocial" />
         <div class="footer-top-links">
-          <div class="footer-top-links-legal">
-            <Clickable renderAs="div">
-              <Link
-                :href="locale === 'de' ? '/de/privacy' : '/privacy'"
-                class="footer-link"
-                :external="true"
-                data-cursor="circle-white"
-                data-sound="click"
-                data-hoversound="hover"
-                >{{ t("privacy") }}</Link
-              >
-            </Clickable>
-            <Clickable renderAs="div">
-              <Link
-                :href="locale === 'de' ? '/de/legal' : '/legal'"
-                class="footer-link children-unclickable"
-                :external="true"
-                data-cursor="circle-white"
-                data-sound="click"
-                data-hoversound="hover"
-                >{{ t("legal") }}</Link
-              >
-            </Clickable>
-          </div>
           <LangSwitch />
         </div>
       </div>
       <div class="footer-credits">
-        <div v-if="showAttribution" class="footer-credits-built">
-          <p>
-            {{ t("original-concept-by") }}
-          </p>
+        <p class="footer-credits-main">{{ t("developed-by") }}</p>
+        <div class="footer-credits-work">
+          <span>{{ t("working-at") }}</span>
           <Clickable renderAs="div">
             <Link
-              href="https://david-hckh.com"
+              href="https://cp.etc.br/"
               class="footer-link children-unclickable"
               external
               data-cursor="circle-white"
               data-hoversound="hover"
-              >David Heckhoff</Link
+              >cp.etc.br</Link
             >
           </Clickable>
         </div>
-        <div class="footer-credits-music">
-          <p>
-            {{ t("music-produced-by") }}
-          </p>
-          <Clickable renderAs="div">
-            <Link
-              href="https://soundcloud.com/hmsurf"
-              class="footer-link children-unclickable"
-              external
-              data-cursor="circle-white"
-              data-hoversound="hover"
-              >HM Surf</Link
-            >
-          </Clickable>
-        </div>
-        <p>© {{ new Date().getFullYear() }} David Heckhoff</p>
       </div>
     </div>
   </footer>
@@ -155,19 +112,12 @@ const showAttribution = import.meta.env.VITE_SHOW_ATTRIBUTION !== "false";
 
     &-links {
       display: flex;
-      flex-direction: column-reverse;
+      flex-direction: row;
       align-items: center;
       gap: var(--space-md);
 
-      &-legal {
-        display: flex;
-        flex-direction: row;
-        gap: var(--space-md);
-      }
-
       @include mixins.mq("md") {
         gap: var(--space-lg);
-        flex-direction: row;
         position: relative;
         margin-left: auto;
       }
@@ -176,22 +126,29 @@ const showAttribution = import.meta.env.VITE_SHOW_ATTRIBUTION !== "false";
 
   &-link {
     font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   &-credits {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-sm);
+    gap: var(--space-xs);
     width: 100%;
     font-size: var(--font-size-sm);
     text-align: center;
 
-    &-built,
-    &-music {
+    &-main {
+      font-weight: 600;
+    }
+
+    &-work {
       display: flex;
       flex-direction: row;
       align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
       gap: var(--space-xxs);
     }
   }

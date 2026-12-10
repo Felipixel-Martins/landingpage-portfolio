@@ -89,8 +89,14 @@ onBeforeUnmount(() => {
 });
 
 const handleTimelineCreated = (timeline: gsap.core.Timeline, delay: number) => {
-  const updatedTimelines = [...timelines.value, { timeline, delay }];
-  timelines.value = updatedTimelines;
+  const existingIndex = timelines.value.findIndex((item) => item.delay === delay);
+  if (existingIndex !== -1) {
+    const updatedTimelines = [...timelines.value];
+    updatedTimelines[existingIndex] = { timeline, delay };
+    timelines.value = updatedTimelines;
+  } else {
+    timelines.value = [...timelines.value, { timeline, delay }];
+  }
 };
 </script>
 
@@ -99,10 +105,10 @@ const handleTimelineCreated = (timeline: gsap.core.Timeline, delay: number) => {
     <div ref="wrapperRef" class="box-description">
       <div class="box-description-content">
         <div class="box-description-details">
-          <p class="box-description-details-name">David</p>
+          <p class="box-description-details-name">Felipe</p>
           <div class="box-description-details-location">
             <PinIcon class="box-description-details-location-icon" />
-            <p class="box-description-details-location-copy">{{ t("germany") }}</p>
+            <p class="box-description-details-location-copy">{{ t("brazil") }}</p>
           </div>
         </div>
         <div class="box-description-line"></div>
@@ -141,8 +147,8 @@ const handleTimelineCreated = (timeline: gsap.core.Timeline, delay: number) => {
   }
 
   @include mixins.landscape-large {
-    width: 410px;
-    max-width: calc(var(--svw) * 32);
+    width: 470px;
+    max-width: calc(var(--svw) * 35);
   }
 
   &-line {

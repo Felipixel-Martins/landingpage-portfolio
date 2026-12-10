@@ -48,18 +48,23 @@ const classes = computed(() => ["tag", `tag-variant-${props.variant}`]);
     }
 
     &-html {
-      color: var(--color-text-400);
-      border-color: var(--color-grayscale-400);
+      background-color: #e34f26;
+      color: white;
     }
 
     &-css {
-      color: var(--color-text-400);
-      border-color: var(--color-grayscale-400);
+      background-color: #264de4;
+      color: white;
     }
 
     &-javascript {
       background-color: #ffdf4f;
       color: #362d03;
+    }
+
+    &-typescript {
+      background-color: #3178c6;
+      color: white;
     }
 
     &-node {
@@ -89,6 +94,31 @@ const classes = computed(() => ["tag", `tag-variant-${props.variant}`]);
 
     &-glsl {
       background-color: #95630e;
+      color: white;
+    }
+
+    &-php {
+      background-color: #777bb4;
+      color: white;
+    }
+
+    &-mysql {
+      background-color: #00758f;
+      color: white;
+    }
+
+    &-bootstrap {
+      background-color: #7952b3;
+      color: white;
+    }
+
+    &-figma {
+      background-color: #a259ff;
+      color: white;
+    }
+
+    &-git {
+      background-color: #f05032;
       color: white;
     }
   }

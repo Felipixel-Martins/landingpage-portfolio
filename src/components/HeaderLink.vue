@@ -17,18 +17,20 @@ const props = defineProps<{
 
 <style scoped lang="scss">
 .header-link {
+  position: relative;
   letter-spacing: 0.02em;
   font-weight: 700;
   border: none;
   background: none;
   transition: color 0.1s ease-in-out;
   font-size: var(--font-size-md);
-  width: 128px;
+  min-width: 112px;
+  width: auto;
   white-space: nowrap;
   text-transform: uppercase;
   z-index: 2;
   border-radius: 100px;
-  padding: var(--space-xxs) 0;
+  padding: var(--space-xxs) 20px;
 
   &::after {
     content: "";

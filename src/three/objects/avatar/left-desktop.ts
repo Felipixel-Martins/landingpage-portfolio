@@ -11,7 +11,7 @@ let ctx: gsap.Context | null = null;
 let currentId: number | undefined;
 const isActive = { value: false };
 
-const INTERVAL_DURATION = 7;
+const INTERVAL_DURATION = 5;
 
 const init = () => {
   startInterval();
@@ -36,7 +36,7 @@ const startInterval = () => {
   if (ctx) ctx.kill();
 
   const calcDelay = () => {
-    return Math.floor(INTERVAL_DURATION + Math.random() * 6 + clip.duration);
+    return Math.floor(INTERVAL_DURATION + Math.random() * 5 + clip.duration);
   };
 
   const playAnimation = () => {
@@ -66,7 +66,8 @@ const startInterval = () => {
 
     tl.add(() => {
       currentId = playSound("keyboard");
-    }, 1.6);
+      desktops.triggerTypingBurst();
+    }, 1.4);
 
     desktops.showMessage();
     messagePopup.show();

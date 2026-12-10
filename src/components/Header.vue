@@ -6,10 +6,11 @@ import { t } from "../i18n/utils/translate";
 import { useHeaderTheme } from "../composables/useHeaderTheme";
 import { lenis } from "../composables/useScroll";
 import { projectId } from "../composables/useRouteObserver";
-import { social } from "../content/social";
+import { projectIds } from "../content/projects";
 import ButtonRound from "./ButtonRound.vue";
 import ArrowRight from "./icons/ArrowRight.vue";
 import SoundsToggle from "./SoundsToggle.vue";
+import LangSwitch from "./LangSwitch.vue";
 import { isFeatureEnabled } from "../utils/features";
 import { useRouter } from "../composables/useRouter";
 import { useFirstRoute } from "../composables/useFirstRoute";
@@ -49,11 +50,19 @@ const handleLogoClick = () => {
 };
 
 const classNames = computed(() => {
+  const currentProjectId = projectId.value;
+  const projectThemeClass =
+    typeof currentProjectId === "string"
+      ? projectIds.includes(currentProjectId)
+        ? `project-${currentProjectId}`
+        : "project-dynamic"
+      : null;
+
   return {
     header: true,
     "header-dark": isDarkTheme.value,
     "header-scrolled": scrolledPastHeroVisible.value,
-    [`project-${projectId.value}`]: projectId.value !== null,
+    ...(projectThemeClass ? { [projectThemeClass]: true } : {}),
   };
 });
 
@@ -100,13 +109,14 @@ const getInTouchClassNames = computed(() => {
         renderAs="a"
         variant="accent"
         :aria-label="t('get-in-touch')"
-        :href="social.find((item) => item.name === 'mail')?.url ?? ''"
+        href="https://github.com/Felipixel-Martins/ads-responsive-web-development"
         external
         :class="getInTouchClassNames"
         data-cursor="circle-white"
         data-hoversound="hover"
         >{{ t("get-in-touch") }}</Button
       >
+      <LangSwitch class="header-lang-switch" variant="theme" size="md" :isDarkTheme="isDarkTheme" />
       <SoundsToggle class="header-sounds-toggle" :isDarkTheme="isDarkTheme" v-if="isFeatureEnabled('sounds')" />
     </div>
   </header>

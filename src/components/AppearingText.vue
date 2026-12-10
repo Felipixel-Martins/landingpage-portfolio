@@ -23,9 +23,12 @@ let matchMedia: gsap.MatchMedia | null = null;
 const randomChar = () => FLICKER_CHARACTER_POOL[Math.floor(Math.random() * FLICKER_CHARACTER_POOL.length)];
 
 watch(
-  () => [props.text, props.steps, props.duration],
-  () => {
-    if (!props.text || typeof window === "undefined") return;
+  () => [props.text, props.steps, props.duration] as const,
+  ([newText], oldVal) => {
+    const oldText = oldVal?.[0];
+    if (!newText || typeof window === "undefined") return;
+
+    const wasVisible = Boolean(oldText && displayText.value.length > 0);
 
     // Kill previous timeline and matchMedia if they exist
     if (currentTimeline) {
@@ -37,14 +40,14 @@ watch(
       matchMedia = null;
     }
 
-    // Reset display text
-    displayText.value = "";
+    // Reset display text unless already revealed
+    displayText.value = wasVisible ? newText : "";
 
     // Skip animation if user prefers reduced motion
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (prefersReducedMotion) {
-      displayText.value = props.text;
+      displayText.value = newText;
       return;
     }
 
@@ -62,7 +65,7 @@ watch(
         const { isMobile } = conditions as { isMobile: boolean; isDesktop: boolean };
 
         // Recalculate animation parameters based on current text
-        const totalLetters = props.text.length;
+        const totalLetters = newText.length;
         const totalSteps = Math.ceil(totalLetters / props.steps);
         const DURATION_PER_STEP = props.duration / totalSteps;
 
@@ -72,7 +75,7 @@ watch(
 
         if (isMobile) {
           // On mobile, set text immediately
-          displayText.value = props.text;
+          displayText.value = newText;
         } else {
           // On desktop, create the flicker animation
           for (let step = 0; step < totalSteps; step++) {
@@ -85,7 +88,7 @@ watch(
               value: 1,
               duration: DURATION_PER_STEP,
               onUpdate: () => {
-                const revealed = props.text.slice(0, startIndex);
+                const revealed = newText.slice(0, startIndex);
                 const remaining = totalLetters - startIndex;
                 const flickerLength = Math.min(props.steps, remaining);
                 const flicker = Array(flickerLength)
@@ -95,7 +98,7 @@ watch(
                 displayText.value = revealed + flicker;
               },
               onComplete: () => {
-                displayText.value = props.text;
+                displayText.value = newText;
               },
             });
           }
@@ -105,6 +108,10 @@ watch(
 
         // Emit the timeline to parent
         emit("timeline:created", timeline);
+
+        if (wasVisible && !isMobile) {
+          timeline.play();
+        }
 
         // Return cleanup function
         return () => {

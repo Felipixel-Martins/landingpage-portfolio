@@ -1,7 +1,7 @@
 import { resources } from "../../../utils/resources";
 import { scene } from "../../core/scene";
 import { Euler, Group, Mesh } from "three";
-import { getRoomMaterial } from "../../common/materials";
+import { getChairMaterial, getRoomMaterial } from "../../common/materials";
 import { sceneWeights } from "../../../animations/scenes";
 import gsap from "gsap";
 import { shadow } from "./shadow";
@@ -10,6 +10,8 @@ import { mouse } from "./mouse";
 import { messagePopup } from "./message-popup";
 import { penguin } from "./penguin";
 import { music } from "./music";
+import { pc } from "./pc";
+import { rubiksCube } from "./rubiks-cube";
 
 import type { Object3D } from "three";
 
@@ -36,6 +38,8 @@ const init = () => {
   initObjects();
   shadow.init();
   desktops.init();
+  pc.init();
+  rubiksCube.init(objects?.room);
   messagePopup.init();
   if (objects?.mouse) mouse.init(objects.mouse);
   if (objects?.penguin)
@@ -66,7 +70,7 @@ const initObjects = () => {
 
   Object.values(objects).forEach((object) => {
     if (!object) return;
-    const mat = getRoomMaterial();
+    const mat = object.name === "chair" ? getChairMaterial() : getRoomMaterial();
     object.material = mat;
     group.add(object);
 
@@ -102,6 +106,8 @@ const destroy = () => {
   //group.clear();
   //objects = null;
   desktops.destroy();
+  pc.destroy();
+  rubiksCube.destroy();
   mouse.destroy();
   penguin.destroy();
   music.destroy();
