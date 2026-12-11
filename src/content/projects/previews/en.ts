@@ -1,3 +1,5 @@
+import thumbBarbearia from "../../../assets/images/ads/barbearia-banner.png";
+import thumbColeta from "../../../assets/images/ads/coleta-banner.png";
 import thumbCalculadora from "../../../assets/images/ads/calculadora.png";
 import thumbUnidades from "../../../assets/images/ads/uc-banner.png";
 import thumbMecanica from "../../../assets/images/ads/mecanica-banner.png";
@@ -10,6 +12,26 @@ import thumbFormulario from "../../../assets/images/ads/formulario-php.png";
 import type { ProjectPreview } from "../../types";
 
 export default [
+  {
+    title: "Barbearia Studio",
+    slug: "app-barbearia",
+    thumbnail: thumbBarbearia,
+    description: "Full-stack PWA for barbershop booking and management",
+    tags: ["react", "typescript", "tailwind", "firebase"],
+    category: "ADS • Full-Stack",
+    live: "https://felipixel-martins.github.io/ads-responsive-web-development/app-barbearia/",
+    source: "https://github.com/Felipixel-Martins/ads-responsive-web-development/tree/main/app-barbearia",
+  },
+  {
+    title: "Community Selective Recycling",
+    slug: "app-community-recycling",
+    thumbnail: thumbColeta,
+    description: "Flutter app built with Scrum and TDD for community recycling",
+    tags: ["flutter", "dart", "git"],
+    category: "ADS • Mobile & Web",
+    live: "https://felipixel-martins.github.io/ads-responsive-web-development/app-community-recycling/",
+    source: "https://github.com/Felipixel-Martins/ads-responsive-web-development/tree/main/app-community-recycling",
+  },
   {
     title: "Scientific Calculator",
     slug: "calculadora",
@@ -27,6 +49,7 @@ export default [
     description: "Hands On Work VI — Environmental CRUD platform in PHP & MySQL",
     tags: ["html", "css", "php", "mysql"],
     category: "HOW VI • UNIVALI",
+    live: "https://felipixel-martins.github.io/ads-responsive-web-development/sistema-unidades-conservacao/",
     source: "https://github.com/Felipixel-Martins/ads-responsive-web-development/tree/main/sistema-unidades-conservacao",
   },
   {
@@ -36,7 +59,7 @@ export default [
     description: "Hands On Work V — Responsive auto repair shop showcase website",
     tags: ["html", "css", "javascript"],
     category: "HOW V • UNIVALI",
-    live: "https://felipixel-martins.github.io/site-mecanica-silva/",
+    live: "https://felipixel-martins.github.io/ads-responsive-web-development/site-mecanica-silva/",
     source: "https://github.com/Felipixel-Martins/ads-responsive-web-development/tree/main/site-mecanica-silva",
   },
   {
@@ -56,7 +79,7 @@ export default [
     description: "Formal NGO letter layout and styling in HTML5 and CSS3",
     tags: ["html", "css"],
     category: "ADS • Layout",
-    live: "https://felipixel-martins.github.io/carta-ong/",
+    live: "https://felipixel-martins.github.io/ads-responsive-web-development/carta-ong/",
     source: "https://github.com/Felipixel-Martins/ads-responsive-web-development/tree/main/carta-ong",
   },
   {
@@ -76,7 +99,7 @@ export default [
     description: "Educational webpage raising awareness about endangered tigers",
     tags: ["html", "css"],
     category: "ADS • Semantic HTML",
-    live: "https://felipixel-martins.github.io/tigre-extincao/",
+    live: "https://felipixel-martins.github.io/ads-responsive-web-development/tigre-extincao/",
     source: "https://github.com/Felipixel-Martins/ads-responsive-web-development/tree/main/tigre-extincao",
   },
   {
@@ -86,6 +109,7 @@ export default [
     description: "HTML5 form submission and server-side POST/GET handling in PHP",
     tags: ["html", "css", "php"],
     category: "ADS • Back-end",
+    live: "https://felipixel-martins.github.io/ads-responsive-web-development/formulario-php/",
     source: "https://github.com/Felipixel-Martins/ads-responsive-web-development/tree/main/formulario-php",
   },
 ] as const satisfies ProjectPreview[];

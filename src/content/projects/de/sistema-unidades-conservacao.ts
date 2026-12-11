@@ -8,6 +8,7 @@ export default {
   title: "Naturschutzgebiete-System",
   theme: "dark",
   tags: ["html", "css", "php", "mysql"],
+  live: "https://felipixel-martins.github.io/ads-responsive-web-development/sistema-unidades-conservacao/",
   source: "https://github.com/Felipixel-Martins/ads-responsive-web-development/tree/main/sistema-unidades-conservacao",
   description:
     "Hands On Work VI (UNIVALI) Projekt in Zusammenarbeit mit Geovana Vargas Casarin.<br/><br/>Full-Stack-Webanwendung mit PHP und MySQL für vollständige CRUD-Verwaltung von Naturschutzgebieten, Flora/Fauna-Katalogen, Mitteilungen und Besucherverwaltung.",

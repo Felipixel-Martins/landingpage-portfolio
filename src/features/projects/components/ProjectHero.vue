@@ -4,15 +4,23 @@ import Button from "../../../components/Button.vue";
 import { t } from "../../../i18n/utils/translate";
 import Link from "../../../components/Link.vue";
 import { projectId } from "../../../composables/useRouteObserver";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { getProjectLiveUrl } from "../../../content/projects/githubSync";
 
 import type { ProjectContent } from "../../../content/types";
 
-const { content } = defineProps<{
+const props = defineProps<{
   content: ProjectContent;
+  projectId?: string;
 }>();
 
 const animationKey = ref(0);
+
+const liveUrl = computed(() => {
+  if (props.content.live) return props.content.live;
+  if (props.projectId) return getProjectLiveUrl(props.projectId);
+  return undefined;
+});
 
 // Force animation restart when projectId changes
 watch(projectId, () => {
@@ -25,23 +33,23 @@ watch(projectId, () => {
     <div class="project-hero-top">
       <div class="project-hero-title-wrapper">
         <h1 class="project-hero-title" :key="animationKey">
-          {{ content.title }}
+          {{ props.content.title }}
         </h1>
       </div>
       <div class="project-hero-tags">
-        <Tag v-for="tag in content.tags" :key="tag" :variant="tag" />
+        <Tag v-for="tag in props.content.tags" :key="tag" :variant="tag" />
       </div>
     </div>
-    <p class="project-hero-description" v-html="content.description"></p>
+    <p class="project-hero-description" v-html="props.content.description"></p>
     <div class="project-hero-buttons">
-      <Link v-if="content.live" :href="content.live" external class="project-hero-button" data-cursor="arrow-external">
+      <Link v-if="liveUrl" :href="liveUrl" external class="project-hero-button" data-cursor="arrow-external">
         <Button renderAs="div" variant="accent" class="children-unclickable" data-hoversound="hover">{{
           t("live-view")
         }}</Button>
       </Link>
       <Link
-        v-if="content.source"
-        :href="content.source"
+        v-if="props.content.source"
+        :href="props.content.source"
         external
         class="project-hero-button"
         data-cursor="arrow-external"

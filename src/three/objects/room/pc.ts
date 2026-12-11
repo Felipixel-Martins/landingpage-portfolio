@@ -4,6 +4,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
+  Color,
   CylinderGeometry,
   DirectionalLight,
   Group,
@@ -15,6 +16,7 @@ import {
   PMREMGenerator,
   PlaneGeometry,
   SRGBColorSpace,
+  ShaderMaterial,
   ShapeUtils,
   TorusGeometry,
   Vector2,
@@ -32,8 +34,6 @@ import { playSound } from "../../../features/sounds/utils/sounds";
 import type { Material, Texture, WebGLRenderTarget } from "three";
 import type { ClickableBox3 } from "../../types";
 
-const RGB_PALETTE = [0x38bdf8, 0xf59e0b, 0xa855f7, 0x10b981] as const;
-
 let rootGroup: Group | null = null;
 let pcGroup: Group | null = null;
 let envRenderTarget: WebGLRenderTarget | null = null;
@@ -43,14 +43,44 @@ let box3: ClickableBox3 | null = null;
 
 const fanGroups: Group[] = [];
 const rgbMaterials: MeshBasicMaterial[] = [];
+const rgbBarMaterials: ShaderMaterial[] = [];
 const geometriesToDispose: BufferGeometry[] = [];
 const materialsToDispose: Material[] = [];
 const texturesToDispose: Texture[] = [];
+const _rgbColor = new Color();
 
-let paletteIndex = 0;
+let hueOffset = 0;
 let fanSpeedBoost = 0;
-let pulseTime = 0;
+let rgbTime = 0;
 let initialized = false;
+
+const RGB_BAR_VERTEX_SHADER = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const RGB_BAR_FRAGMENT_SHADER = /* glsl */ `
+  uniform float uTime;
+  uniform float uBarIndex;
+  uniform float uHueOffset;
+  varying vec2 vUv;
+
+  vec3 hsv2rgb(vec3 c) {
+    vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+    vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+    return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+  }
+
+  void main() {
+    float hue = fract(vUv.y * 0.55 - uTime * 0.36 + uBarIndex * 0.22 + uHueOffset);
+    float pulse = 0.92 + 0.08 * sin(uTime * 2.8 + uBarIndex * 1.4);
+    vec3 col = hsv2rgb(vec3(hue, 0.94, pulse));
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
 
 const trackGeom = <T extends BufferGeometry>(geom: T): T => {
   geometriesToDispose.push(geom);
@@ -65,6 +95,23 @@ const trackMat = <T extends Material>(mat: T): T => {
 const trackTex = <T extends Texture>(tex: T): T => {
   texturesToDispose.push(tex);
   return tex;
+};
+
+const createRgbBarMaterial = (barIndex: number): ShaderMaterial => {
+  const mat = trackMat(
+    new ShaderMaterial({
+      vertexShader: RGB_BAR_VERTEX_SHADER,
+      fragmentShader: RGB_BAR_FRAGMENT_SHADER,
+      toneMapped: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uBarIndex: { value: barIndex },
+        uHueOffset: { value: hueOffset },
+      },
+    }),
+  );
+  rgbBarMaterials.push(mat);
+  return mat;
 };
 
 const createPlaqueTexture = (subtitle: string): CanvasTexture => {
@@ -457,7 +504,7 @@ const buildPC = () => {
 
   const rgbMat = trackMat(
     new MeshBasicMaterial({
-      color: RGB_PALETTE[0],
+      color: 0x38bdf8,
     }),
   );
   rgbMaterials.push(rgbMat);
@@ -509,12 +556,15 @@ const buildPC = () => {
   const barHousingGeo = trackGeom(new BoxGeometry(0.028, 0.415, 0.012));
   const barGlowGeo = trackGeom(new BoxGeometry(0.015, 0.39, 0.017));
   const barCapGeo = trackGeom(new BoxGeometry(0.03, 0.014, 0.016));
-  for (const bx of [-0.056, 0, 0.056]) {
+  const barOffsets = [-0.056, 0, 0.056] as const;
+  for (let barIndex = 0; barIndex < barOffsets.length; barIndex++) {
+    const bx = barOffsets[barIndex]!;
     const housing = new Mesh(barHousingGeo, trimMat);
     housing.position.set(bx, 0.435, 0.299);
     pcGroup.add(housing);
 
-    const glowBar = new Mesh(barGlowGeo, rgbMat);
+    const barRgbMat = createRgbBarMaterial(barIndex);
+    const glowBar = new Mesh(barGlowGeo, barRgbMat);
     glowBar.position.set(bx, 0.435, 0.303);
     pcGroup.add(glowBar);
 
@@ -589,11 +639,7 @@ const buildPC = () => {
 
 const handleClick = () => {
   if (sceneWeights.hero < 0.5) return;
-  paletteIndex = (paletteIndex + 1) % RGB_PALETTE.length;
-  const nextHex = RGB_PALETTE[paletteIndex]!;
-  for (const mat of rgbMaterials) {
-    mat.color.setHex(nextHex);
-  }
+  hueOffset = (hueOffset + 0.25) % 1;
   fanSpeedBoost = 1;
   playSound("click");
 };
@@ -609,8 +655,8 @@ const tick = (_time: number, delta: number) => {
   if (!pcGroup || sceneWeights.hero < 0.001) return;
 
   const dt = Math.min(delta / 1000, 0.05);
-  pulseTime += dt;
   fanSpeedBoost = Math.max(0, fanSpeedBoost - dt * 0.9);
+  rgbTime += dt * (1 + fanSpeedBoost * 2.2);
 
   const spinRate = 5.5 + fanSpeedBoost * 16.0;
   for (let i = 0; i < fanGroups.length; i++) {
@@ -620,9 +666,15 @@ const tick = (_time: number, delta: number) => {
     }
   }
 
-  const pulse = 0.85 + 0.15 * Math.sin(pulseTime * 2.4);
+  for (let i = 0; i < rgbBarMaterials.length; i++) {
+    const barMat = rgbBarMaterials[i]!;
+    barMat.uniforms.uTime!.value = rgbTime;
+    barMat.uniforms.uHueOffset!.value = hueOffset;
+  }
+
+  _rgbColor.setHSL((rgbTime * 0.22 + hueOffset) % 1, 0.92, 0.56);
   for (const mat of rgbMaterials) {
-    mat.color.setHex(RGB_PALETTE[paletteIndex]!).multiplyScalar(pulse);
+    mat.color.copy(_rgbColor);
   }
 
   if (box3) {
@@ -671,6 +723,7 @@ const destroy = () => {
   texturesToDispose.length = 0;
   fanGroups.length = 0;
   rgbMaterials.length = 0;
+  rgbBarMaterials.length = 0;
 };
 
 export const pc = { init, destroy };

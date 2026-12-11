@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from "vue";
 import { previews } from "../../../content/projects/previews";
-import { githubSyncLoading, syncProjectsWithGithub } from "../../../content/projects/githubSync";
+import { getProjectLiveUrl, githubSyncLoading, syncProjectsWithGithub } from "../../../content/projects/githubSync";
+import { useRouter } from "../../../composables/useRouter";
 import { locale } from "../../../i18n/store";
 import NotchSection from "../../../components/NotchSection.vue";
 import Banner from "../../../components/Banner.vue";
@@ -14,6 +15,8 @@ import { playSound } from "../../sounds/utils/sounds";
 
 import type { Locale } from "../../../i18n/types";
 import type { ProjectPreview } from "../../../content/types";
+
+const router = useRouter();
 
 type ViewMode = "spiral" | "list";
 
@@ -52,6 +55,11 @@ const setViewMode = (mode: ViewMode) => {
   if (viewMode.value === mode) return;
   playSound("click");
   viewMode.value = mode;
+};
+
+const openProject = (slug: string) => {
+  playSound("click");
+  router.push(`/project/${slug}`);
 };
 
 watch(locale, () => loadPreviews(false));
@@ -124,15 +132,17 @@ onMounted(() => loadPreviews(false));
 
     <div v-else-if="viewMode === 'list' && loadedPreviews.length" class="grid projects-list-grid">
       <div class="projects-list">
-        <Link
+        <div
           v-for="(preview, idx) in loadedPreviews"
           :key="preview.slug"
-          :to="`/project/${preview.slug}`"
+          role="button"
+          tabindex="0"
           :aria-label="t('switch-to-project', { project: preview.title })"
-          class="projects-list-item children-unclickable"
+          class="projects-list-item"
           data-cursor="arrow"
-          data-sound="click"
           data-hoversound="hover"
+          @click="openProject(preview.slug)"
+          @keydown.enter="openProject(preview.slug)"
         >
           <span class="projects-list-index">{{ String(idx + 1).padStart(2, "0") }}</span>
 
@@ -151,10 +161,26 @@ onMounted(() => loadPreviews(false));
             </div>
           </div>
 
-          <div class="projects-list-arrow">
-            <ArrowRightLong class="projects-list-arrow-icon" />
+          <div class="projects-list-actions">
+            <Link
+              :href="getProjectLiveUrl(preview.slug, preview.live)"
+              external
+              class="projects-list-live"
+              data-cursor="arrow-external"
+              data-sound="click"
+              data-hoversound="hover"
+              @click.stop
+            >
+              <span>{{ t("live-view") }}</span>
+              <svg class="projects-list-live-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M7 17L17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </Link>
+            <div class="projects-list-arrow">
+              <ArrowRightLong class="projects-list-arrow-icon" />
+            </div>
           </div>
-        </Link>
+        </div>
       </div>
     </div>
   </section>
@@ -376,13 +402,14 @@ onMounted(() => loadPreviews(false));
       border-radius: var(--radius-xl);
       background-color: rgba(24, 24, 27, 0.72);
       border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
       transition:
         background-color 0.2s ease,
         border-color 0.2s ease,
         transform 0.2s ease;
 
       @include mixins.mq("md") {
-        grid-template-columns: 44px 168px 1fr 44px;
+        grid-template-columns: 44px 168px 1fr auto;
         gap: var(--space-lg);
         padding: var(--space-md) var(--space-lg);
       }
@@ -463,6 +490,40 @@ onMounted(() => loadPreviews(false));
       flex-wrap: wrap;
       gap: 6px;
       padding-top: 2px;
+    }
+
+    &-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    &-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background-color: #38bdf8;
+      border: 1px solid #7dd3fc;
+      color: #082f49;
+      font-size: var(--font-size-xs);
+      font-weight: 800;
+      white-space: nowrap;
+      transition:
+        background-color 0.2s ease,
+        transform 0.2s ease;
+
+      &:hover {
+        background-color: #7dd3fc;
+        transform: translateY(-1px);
+      }
+
+      &-icon {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+      }
     }
 
     &-arrow {

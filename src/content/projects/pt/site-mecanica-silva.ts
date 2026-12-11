@@ -6,7 +6,7 @@ export default {
   title: "Auto Mecânica Silva",
   theme: "dark",
   tags: ["html", "css", "javascript"],
-  live: "https://felipixel-martins.github.io/site-mecanica-silva/",
+  live: "https://felipixel-martins.github.io/ads-responsive-web-development/site-mecanica-silva/",
   source: "https://github.com/Felipixel-Martins/ads-responsive-web-development/tree/main/site-mecanica-silva",
   description:
     "Projeto Hands On Work V (UNIVALI): website institucional responsivo criado para uma oficina mecânica fictícia.<br/><br/>Organizado com navegação responsiva, apresentação de serviços automotivos, galeria visual, seção sobre a oficina e interatividade em JavaScript.",

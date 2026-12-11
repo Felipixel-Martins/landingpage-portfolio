@@ -1,6 +1,8 @@
 import type { Locale } from "../../i18n/types";
 
 export const projectIds = [
+  "app-barbearia",
+  "app-community-recycling",
   "calculadora",
   "sistema-unidades-conservacao",
   "site-mecanica-silva",

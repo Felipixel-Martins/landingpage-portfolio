@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import {
+  CanvasTexture,
   Color,
   DoubleSide,
   LinearFilter,
@@ -19,6 +20,8 @@ import {
 import { useRouter } from "../../../composables/useRouter";
 import { t } from "../../../i18n/utils/translate";
 import { playSound } from "../../sounds/utils/sounds";
+import { getProjectLiveUrl } from "../../../content/projects/githubSync";
+import Link from "../../../components/Link.vue";
 import Tag from "../../../components/Tag.vue";
 import ArrowRightLong from "../../../components/icons/ArrowRightLong.vue";
 import type { ProjectPreview } from "../../../content/types";
@@ -44,8 +47,13 @@ const activeProject = computed(() => {
   return props.previews[activeIndex.value % props.previews.length] ?? null;
 });
 
+const activeProjectLiveUrl = computed(() => {
+  if (!activeProject.value) return "";
+  return getProjectLiveUrl(activeProject.value.slug, activeProject.value.live);
+});
+
 const activeNumberLabel = computed(() => {
-  if (!props.previews.length) return "01 / 08";
+  if (!props.previews.length) return "01 / 10";
   const idx = (activeIndex.value % props.previews.length) + 1;
   const total = props.previews.length;
   return `${String(idx).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
@@ -139,7 +147,7 @@ interface CardSlot {
   hoverAmount: number;
 }
 
-const HELIX_SLOTS = 12;
+const MIN_HELIX_SLOTS = 12;
 const CARD_WIDTH = 3.15;
 const CARD_HEIGHT = 1.95;
 const CARD_ASPECT = CARD_WIDTH / CARD_HEIGHT;
@@ -171,10 +179,30 @@ let pointerDownPos = { x: 0, y: 0 };
 let pointerLastX = 0;
 let dragDistance = 0;
 
+const createTitleFallbackTexture = (title: string): CanvasTexture => {
+  const canvas = document.createElement("canvas");
+  canvas.width = 640;
+  canvas.height = 400;
+  const ctx = canvas.getContext("2d")!;
+  const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  grad.addColorStop(0, "#0f172a");
+  grad.addColorStop(1, "#1e293b");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "800 32px Urbanist, system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(title.slice(0, 28), canvas.width / 2, canvas.height / 2);
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+};
+
 const buildCards = () => {
   if (!scene || !props.previews.length) return;
 
-  // Clear previous cards if previews reload on language switch
+  // Clear previous cards if previews reload on language switch or GitHub sync
   for (const card of cards) {
     scene.remove(card.mesh);
     card.mesh.material.dispose();
@@ -191,19 +219,33 @@ const buildCards = () => {
   const loader = new TextureLoader();
   loader.setCrossOrigin("anonymous");
 
-  const projectTextures: { tex: Texture; aspect: number }[] = props.previews.map((preview) => {
+  const projectTextures: { tex: Texture; aspect: number }[] = props.previews.map((preview, idx) => {
     const entry = { tex: null as unknown as Texture, aspect: CARD_ASPECT };
-    const tex = loader.load(preview.thumbnail, (loaded) => {
-      const img = loaded.image as { width?: number; height?: number } | undefined;
-      if (img?.width && img?.height) {
-        entry.aspect = img.width / img.height;
-        for (const c of cards) {
-          if (c.projectIndex === props.previews.indexOf(preview)) {
-            c.mesh.material.uniforms.uImageAspect!.value = entry.aspect;
+    const tex = loader.load(
+      preview.thumbnail,
+      (loaded) => {
+        const img = loaded.image as { width?: number; height?: number } | undefined;
+        if (img?.width && img?.height) {
+          entry.aspect = img.width / img.height;
+          for (const c of cards) {
+            if (c.projectIndex === idx) {
+              c.mesh.material.uniforms.uImageAspect!.value = entry.aspect;
+            }
           }
         }
-      }
-    });
+      },
+      undefined,
+      () => {
+        const fallbackTex = createTitleFallbackTexture(preview.title);
+        textures.push(fallbackTex);
+        for (const c of cards) {
+          if (c.projectIndex === idx) {
+            c.mesh.material.uniforms.uTexture!.value = fallbackTex;
+            c.mesh.material.uniforms.uImageAspect!.value = CARD_ASPECT;
+          }
+        }
+      },
+    );
     tex.colorSpace = SRGBColorSpace;
     tex.minFilter = LinearFilter;
     tex.magFilter = LinearFilter;
@@ -213,7 +255,9 @@ const buildCards = () => {
     return entry;
   });
 
-  for (let i = 0; i < HELIX_SLOTS; i++) {
+  const slotCount = Math.max(MIN_HELIX_SLOTS, props.previews.length);
+
+  for (let i = 0; i < slotCount; i++) {
     const projectIndex = i % props.previews.length;
     const texEntry = projectTextures[projectIndex]!;
 
@@ -280,10 +324,11 @@ const updateCardsTransform = (dt: number) => {
   let bestFrontProject = 0;
 
   const radius = camera.aspect < 0.85 ? 2.95 : 3.85;
+  const totalSlots = Math.max(1, cards.length);
 
   for (let i = 0; i < cards.length; i++) {
     const card = cards[i]!;
-    const p = ((card.slotIndex / HELIX_SLOTS + scrollPhase) % 1 + 1) % 1;
+    const p = ((card.slotIndex / totalSlots + scrollPhase) % 1 + 1) % 1;
 
     const y = (0.5 - p) * TOTAL_HEIGHT + Math.sin(elapsed * 0.95 + card.slotIndex * 0.85) * 0.08;
     const theta = p * Math.PI * 2 * HELIX_TURNS + dragAngleOffset;
@@ -478,7 +523,7 @@ onMounted(() => {
 });
 
 watch(
-  () => props.previews,
+  () => props.previews.map((p) => `${p.slug}:${p.thumbnail}`).join("|"),
   () => {
     buildCards();
   },
@@ -545,9 +590,26 @@ onUnmounted(() => {
           <h3 class="spiral-hud-title">{{ activeProject.title }}</h3>
           <p class="spiral-hud-description">{{ activeProject.description }}</p>
         </div>
-        <div class="spiral-hud-action">
-          <span class="spiral-hud-action-label">{{ t("click-to-explore") }}</span>
-          <ArrowRightLong class="spiral-hud-action-arrow" />
+        <div class="spiral-hud-actions">
+          <Link
+            v-if="activeProjectLiveUrl"
+            :href="activeProjectLiveUrl"
+            external
+            class="spiral-hud-live"
+            data-cursor="arrow-external"
+            data-sound="click"
+            data-hoversound="hover"
+            @click.stop
+          >
+            <span>{{ t("live-view") }}</span>
+            <svg class="spiral-hud-live-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M7 17L17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </Link>
+          <div class="spiral-hud-action">
+            <span class="spiral-hud-action-label">{{ t("click-to-explore") }}</span>
+            <ArrowRightLong class="spiral-hud-action-arrow" />
+          </div>
         </div>
       </div>
       <div v-if="activeProject.tags?.length" class="spiral-hud-tags">
@@ -663,6 +725,41 @@ onUnmounted(() => {
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+
+  &-actions {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background-color: #38bdf8;
+    border: 1px solid #7dd3fc;
+    color: #082f49;
+    font-size: var(--font-size-xs);
+    font-weight: 800;
+    white-space: nowrap;
+    transition:
+      background-color 0.2s ease,
+      transform 0.2s ease;
+
+    &:hover {
+      background-color: #7dd3fc;
+      transform: translateY(-1px);
+    }
+
+    &-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
   }
 
   &-action {

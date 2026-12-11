@@ -8,6 +8,7 @@ export default {
   title: "Unidades de Conservação",
   theme: "dark",
   tags: ["html", "css", "php", "mysql"],
+  live: "https://felipixel-martins.github.io/ads-responsive-web-development/sistema-unidades-conservacao/",
   source: "https://github.com/Felipixel-Martins/ads-responsive-web-development/tree/main/sistema-unidades-conservacao",
   description:
     "Projeto Hands On Work VI (UNIVALI) desenvolvido em parceria com Geovana Vargas Casarin.<br/><br/>Sistema web completo com backend em PHP e banco relacional MySQL para cadastro, consulta, atualização e remoção (CRUD) de unidades de conservação ambiental, catálogo de fauna e flora, comunicados e gestão de visitas.",

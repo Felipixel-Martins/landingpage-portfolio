@@ -5,7 +5,7 @@ export default {
   title: "NGO-Brief — Amigos de Patas",
   theme: "light",
   tags: ["html", "css"],
-  live: "https://felipixel-martins.github.io/carta-ong/",
+  live: "https://felipixel-martins.github.io/ads-responsive-web-development/carta-ong/",
   source: "https://github.com/Felipixel-Martins/ads-responsive-web-development/tree/main/carta-ong",
   description:
     "Studienarbeit zu Web-Layout und Typografie in Form eines offiziellen Schreibens für die fiktive Tierschutzorganisation Amigos de Patas.<br/><br/>Fokus auf semantisches HTML5 und sauberes CSS3-Layout.",

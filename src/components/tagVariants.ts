@@ -18,7 +18,11 @@ export type TagVariant =
   | "mysql"
   | "bootstrap"
   | "figma"
-  | "git";
+  | "git"
+  | "flutter"
+  | "dart"
+  | "firebase"
+  | "tailwind";
 
 export const tagLabels = {
   three: "Three.js",
@@ -41,4 +45,8 @@ export const tagLabels = {
   bootstrap: "Bootstrap",
   figma: "Figma",
   git: "Git",
+  flutter: "Flutter",
+  dart: "Dart",
+  firebase: "Firebase",
+  tailwind: "Tailwind",
 } as const satisfies Record<TagVariant, string>;

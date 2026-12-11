@@ -121,6 +121,26 @@ const classes = computed(() => ["tag", `tag-variant-${props.variant}`]);
       background-color: #f05032;
       color: white;
     }
+
+    &-flutter {
+      background-color: #02569b;
+      color: white;
+    }
+
+    &-dart {
+      background-color: #0175c2;
+      color: white;
+    }
+
+    &-firebase {
+      background-color: #f59e0b;
+      color: #1f1603;
+    }
+
+    &-tailwind {
+      background-color: #06b6d4;
+      color: #042f2e;
+    }
   }
 }
 </style>
