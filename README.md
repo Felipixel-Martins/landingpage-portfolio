@@ -2,6 +2,8 @@
 
 Um portfólio pessoal interativo, desenvolvido para apresentar projetos de desenvolvimento de software, trabalhos acadêmicos e experimentos criativos por meio de uma experiência digital imersiva.
 
+🌐 **Acesse o projeto:** https://felipixel-martins.github.io/landingpage-portfolio/
+
 O projeto combina ambiente 3D, animações de personagem, navegação interativa e uma galeria visual de projetos, com o objetivo de oferecer uma experiência mais envolvente do que a de um portfólio tradicional.
 
 ## Visão Geral
