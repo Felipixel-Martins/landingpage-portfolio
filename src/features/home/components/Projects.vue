@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { previews } from "../../../content/projects/previews";
-import { getProjectLiveUrl, githubSyncLoading, syncProjectsWithGithub } from "../../../content/projects/githubSync";
+import {
+  getProjectLiveUrl,
+  githubSyncLoading,
+  syncPersonalProjectsWithGithub,
+  syncProjectsWithGithub,
+} from "../../../content/projects/githubSync";
 import { useRouter } from "../../../composables/useRouter";
 import { locale } from "../../../i18n/store";
 import NotchSection from "../../../components/NotchSection.vue";
@@ -19,42 +25,98 @@ import type { ProjectPreview } from "../../../content/types";
 const router = useRouter();
 
 type ViewMode = "spiral" | "list";
+type CollectionMode = "ads" | "personal";
 
-const loadedPreviews = ref<ProjectPreview[]>([]);
+const adsPreviews = ref<ProjectPreview[]>([]);
+const personalPreviews = ref<ProjectPreview[]>([]);
+const collectionMode = ref<CollectionMode>("ads");
 const viewMode = ref<ViewMode>("spiral");
+const searchQuery = ref("");
 
 const emit = defineEmits<{
   (e: "loaded", previews: ProjectPreview[]): void;
 }>();
 
-const loadPreviews = async (forceGithubSync = false) => {
+const normalizeSearchText = (value: string): string =>
+  value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+const loadAdsPreviews = async (forceGithubSync = false) => {
   if (!locale.value) return;
   const currentLocale = locale.value as Locale;
   const func = previews[currentLocale];
   if (!func) return;
   const module = await func();
 
-  // Render curated previews immediately, then auto-merge any new folders pushed to GitHub
-  if (!loadedPreviews.value.length && !forceGithubSync) {
-    loadedPreviews.value = module.default;
+  // Render curated ADS previews immediately, then auto-merge any new folders pushed to GitHub
+  if (!adsPreviews.value.length && !forceGithubSync) {
+    adsPreviews.value = module.default;
     emit("loaded", module.default);
   }
 
   const synced = await syncProjectsWithGithub(module.default, currentLocale, forceGithubSync);
-  loadedPreviews.value = synced;
+  adsPreviews.value = synced;
   emit("loaded", synced);
 };
+
+const loadPersonalPreviews = async (forceGithubSync = false) => {
+  if (!locale.value) return;
+  const currentLocale = locale.value as Locale;
+  const synced = await syncPersonalProjectsWithGithub(currentLocale, forceGithubSync);
+  personalPreviews.value = synced;
+};
+
+const activeCollectionPreviews = computed(() =>
+  collectionMode.value === "ads" ? adsPreviews.value : personalPreviews.value,
+);
+
+const displayedPreviews = computed(() => {
+  const list = activeCollectionPreviews.value;
+  if (collectionMode.value !== "personal") return list;
+
+  const q = normalizeSearchText(searchQuery.value.trim());
+  if (!q) return list;
+
+  return list.filter((item) => {
+    const haystack = normalizeSearchText(
+      [item.title, item.slug, item.description, item.category ?? "", ...(item.tags ?? [])].join(" "),
+    );
+    return haystack.includes(q);
+  });
+});
 
 const handleForceSync = () => {
   if (githubSyncLoading.value) return;
   playSound("click");
-  loadPreviews(true);
+  if (collectionMode.value === "personal") {
+    loadPersonalPreviews(true);
+  } else {
+    loadAdsPreviews(true);
+  }
+};
+
+const setCollectionMode = (mode: CollectionMode) => {
+  if (collectionMode.value === mode) return;
+  playSound("click");
+  collectionMode.value = mode;
+  if (mode === "personal" && !personalPreviews.value.length) {
+    loadPersonalPreviews(false);
+  }
+  nextTick(() => ScrollTrigger.refresh());
 };
 
 const setViewMode = (mode: ViewMode) => {
   if (viewMode.value === mode) return;
   playSound("click");
   viewMode.value = mode;
+  nextTick(() => ScrollTrigger.refresh());
+};
+
+const clearSearch = () => {
+  playSound("click");
+  searchQuery.value = "";
 };
 
 const openProject = (slug: string) => {
@@ -62,9 +124,14 @@ const openProject = (slug: string) => {
   router.push(`/project/${slug}`);
 };
 
-watch(locale, () => loadPreviews(false));
+watch(locale, () => {
+  loadAdsPreviews(false);
+  if (collectionMode.value === "personal" || personalPreviews.value.length) {
+    loadPersonalPreviews(false);
+  }
+});
 
-onMounted(() => loadPreviews(false));
+onMounted(() => loadAdsPreviews(false));
 </script>
 
 <template>
@@ -75,65 +142,145 @@ onMounted(() => loadPreviews(false));
     <div class="projects-header grid">
       <div class="projects-title">
         <Banner class="projects-title-banner" :copy="t('selected')" size="sm" animated />
-        <h2 class="projects-title-copy">{{ t("projects") }}</h2>
-        <p class="projects-title-subtitle">{{ t("projects-subtitle") }}</p>
+        <h2 class="projects-title-copy">
+          {{ collectionMode === "ads" ? t("projects-ads-title") : t("projects-personal-title") }}
+        </h2>
+        <p class="projects-title-subtitle">
+          {{ collectionMode === "ads" ? t("projects-subtitle") : t("projects-personal-subtitle") }}
+        </p>
       </div>
 
       <div class="projects-controls">
-        <button
-          type="button"
-          class="projects-sync-btn"
-          :class="{ 'is-loading': githubSyncLoading }"
-          :title="t('sync-github')"
-          data-cursor="circle-white"
-          data-hoversound="hover"
-          @click="handleForceSync"
-        >
-          <svg class="projects-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 12a9 9 0 1 1-2.64-6.36" stroke-linecap="round" />
-            <polyline points="21 3 21 9 15 9" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <span>{{ t("sync-github") }}</span>
-        </button>
+        <div class="projects-collection-switch" role="tablist" aria-label="Project collection">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="collectionMode === 'ads'"
+            class="projects-collection-btn"
+            :class="{ 'is-active': collectionMode === 'ads' }"
+            data-cursor="circle-white"
+            data-hoversound="hover"
+            @click="setCollectionMode('ads')"
+          >
+            {{ t("projects-ads-tab") }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="collectionMode === 'personal'"
+            class="projects-collection-btn"
+            :class="{ 'is-active': collectionMode === 'personal' }"
+            data-cursor="circle-white"
+            data-hoversound="hover"
+            @click="setCollectionMode('personal')"
+          >
+            {{ t("projects-personal-tab") }}
+          </button>
+        </div>
 
-        <div class="projects-mode-switch" role="tablist" aria-label="View mode">
+        <div class="projects-tools-row">
           <button
             type="button"
-            role="tab"
-            :aria-selected="viewMode === 'spiral'"
-            class="projects-mode-btn"
-            :class="{ 'is-active': viewMode === 'spiral' }"
+            class="projects-sync-btn"
+            :class="{ 'is-loading': githubSyncLoading }"
+            :title="t('sync-github')"
             data-cursor="circle-white"
             data-hoversound="hover"
-            @click="setViewMode('spiral')"
+            @click="handleForceSync"
           >
-            {{ t("spiral") }}
+            <svg class="projects-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" stroke-linecap="round" />
+              <polyline points="21 3 21 9 15 9" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>{{ t("sync-github") }}</span>
           </button>
-          <span class="projects-mode-dot" aria-hidden="true">•</span>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="viewMode === 'list'"
-            class="projects-mode-btn"
-            :class="{ 'is-active': viewMode === 'list' }"
-            data-cursor="circle-white"
-            data-hoversound="hover"
-            @click="setViewMode('list')"
-          >
-            {{ t("list") }}
-          </button>
+
+          <div class="projects-mode-switch" role="tablist" aria-label="View mode">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="viewMode === 'spiral'"
+              class="projects-mode-btn"
+              :class="{ 'is-active': viewMode === 'spiral' }"
+              data-cursor="circle-white"
+              data-hoversound="hover"
+              @click="setViewMode('spiral')"
+            >
+              {{ t("spiral") }}
+            </button>
+            <span class="projects-mode-dot" aria-hidden="true">•</span>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="viewMode === 'list'"
+              class="projects-mode-btn"
+              :class="{ 'is-active': viewMode === 'list' }"
+              data-cursor="circle-white"
+              data-hoversound="hover"
+              @click="setViewMode('list')"
+            >
+              {{ t("list") }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
 
-    <div v-if="viewMode === 'spiral' && loadedPreviews.length" class="projects-spiral-wrapper">
-      <ProjectsSpiral :previews="loadedPreviews" />
+    <div v-if="collectionMode === 'personal'" class="projects-search-row grid">
+      <div class="projects-search-box">
+        <svg class="projects-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M21 21l-4.35-4.35" stroke-linecap="round" />
+        </svg>
+        <input
+          v-model="searchQuery"
+          type="text"
+          class="projects-search-input"
+          :placeholder="t('search-github-placeholder')"
+          :aria-label="t('search-github-placeholder')"
+        />
+        <span class="projects-search-count">
+          {{ displayedPreviews.length }} / {{ personalPreviews.length }}
+        </span>
+        <button
+          v-if="searchQuery"
+          type="button"
+          class="projects-search-clear"
+          :aria-label="t('search-github-clear')"
+          :title="t('search-github-clear')"
+          @click="clearSearch"
+        >
+          ✕
+        </button>
+      </div>
     </div>
 
-    <div v-else-if="viewMode === 'list' && loadedPreviews.length" class="grid projects-list-grid">
+    <div
+      v-if="collectionMode === 'personal' && githubSyncLoading && !personalPreviews.length"
+      class="projects-state-box"
+    >
+      <svg class="projects-sync-icon is-spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" stroke-linecap="round" />
+        <polyline points="21 3 21 9 15 9" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <p>{{ t("loading-personal-repos") }}</p>
+    </div>
+
+    <div v-else-if="collectionMode === 'personal' && searchQuery.trim() && !displayedPreviews.length" class="projects-state-box">
+      <p>{{ t("search-github-empty", { query: searchQuery }) }}</p>
+      <button type="button" class="projects-sync-btn" @click="clearSearch">
+        {{ t("search-github-clear") }}
+      </button>
+    </div>
+
+    <div v-else-if="viewMode === 'spiral' && displayedPreviews.length" class="projects-spiral-wrapper">
+      <ProjectsSpiral :previews="displayedPreviews" />
+    </div>
+
+    <div v-else-if="viewMode === 'list' && displayedPreviews.length" class="grid projects-list-grid">
       <div class="projects-list">
         <div
-          v-for="(preview, idx) in loadedPreviews"
+          v-for="(preview, idx) in displayedPreviews"
           :key="preview.slug"
           role="button"
           tabindex="0"
@@ -275,19 +422,165 @@ onMounted(() => loadPreviews(false));
   &-controls {
     grid-column: 1 / 13;
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
+
+    @include mixins.mq("md") {
+      grid-column: 7 / 13;
+      align-items: flex-end;
+    }
+
+    @include mixins.mq("lg") {
+      grid-column: 7 / 12;
+    }
+  }
+
+  &-collection-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    gap: 4px;
+  }
+
+  &-collection-btn {
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: #a1a1aa;
+    font-family: "ProFontWindows", monospace;
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+
+    &:hover {
+      color: #ffffff;
+    }
+
+    &.is-active {
+      background-color: #38bdf8;
+      color: #082f49;
+    }
+  }
+
+  &-tools-row {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: var(--space-md);
 
     @include mixins.mq("md") {
-      grid-column: 7 / 13;
       justify-content: flex-end;
     }
+  }
+
+  &-search-row {
+    width: 100%;
+    padding-left: var(--space-outer);
+    padding-right: var(--space-outer);
+    margin-top: var(--space-lg);
+    z-index: 3;
+  }
+
+  &-search-box {
+    grid-column: 1 / 13;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background-color: rgba(24, 24, 27, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease;
 
     @include mixins.mq("lg") {
-      grid-column: 7 / 12;
+      grid-column: 2 / 12;
     }
+
+    &:focus-within {
+      border-color: rgba(56, 189, 248, 0.65);
+      background-color: rgba(24, 24, 27, 0.96);
+    }
+  }
+
+  &-search-icon {
+    width: 16px;
+    height: 16px;
+    color: #38bdf8;
+    flex-shrink: 0;
+  }
+
+  &-search-input {
+    width: 100%;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f4f4f5;
+    font-size: var(--font-size-sm);
+    font-family: inherit;
+
+    &::placeholder {
+      color: #71717a;
+    }
+  }
+
+  &-search-count {
+    font-family: "ProFontWindows", monospace;
+    font-size: var(--font-size-xs);
+    color: #a1a1aa;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  &-search-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    border: none;
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #f4f4f5;
+    font-size: 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background-color: rgba(56, 189, 248, 0.35);
+    }
+  }
+
+  &-state-box {
+    width: min(560px, calc(100% - var(--space-outer) * 2));
+    margin-top: var(--space-xxl);
+    margin-bottom: var(--space-xxl);
+    padding: var(--space-xl);
+    border-radius: var(--radius-xl);
+    background-color: rgba(24, 24, 27, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: var(--space-md);
+    color: #d4d4d8;
+    font-size: var(--font-size-md);
   }
 
   &-sync-btn {
@@ -321,6 +614,13 @@ onMounted(() => loadPreviews(false));
   &-sync-icon {
     width: 14px;
     height: 14px;
+
+    &.is-spinning {
+      width: 24px;
+      height: 24px;
+      color: #38bdf8;
+      animation: spinSync 1s linear infinite;
+    }
   }
 
   @keyframes spinSync {

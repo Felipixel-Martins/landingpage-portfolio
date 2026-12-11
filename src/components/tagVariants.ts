@@ -22,7 +22,10 @@ export type TagVariant =
   | "flutter"
   | "dart"
   | "firebase"
-  | "tailwind";
+  | "tailwind"
+  | "vue"
+  | "python"
+  | "vite";
 
 export const tagLabels = {
   three: "Three.js",
@@ -49,4 +52,7 @@ export const tagLabels = {
   dart: "Dart",
   firebase: "Firebase",
   tailwind: "Tailwind",
+  vue: "Vue.js",
+  python: "Python",
+  vite: "Vite",
 } as const satisfies Record<TagVariant, string>;

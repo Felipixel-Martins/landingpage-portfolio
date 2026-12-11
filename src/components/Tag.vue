@@ -141,6 +141,21 @@ const classes = computed(() => ["tag", `tag-variant-${props.variant}`]);
       background-color: #06b6d4;
       color: #042f2e;
     }
+
+    &-vue {
+      background-color: #42b883;
+      color: #052e16;
+    }
+
+    &-python {
+      background-color: #3776ab;
+      color: #ffffff;
+    }
+
+    &-vite {
+      background-color: #8b5cf6;
+      color: #ffffff;
+    }
   }
 }
 </style>

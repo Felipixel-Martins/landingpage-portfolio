@@ -6,7 +6,11 @@ import Link from "../../../components/Link.vue";
 import NextProject from "./NextProject.vue";
 import { locale } from "../../../i18n/store";
 import { previews } from "../../../content/projects/previews";
-import { syncProjectsWithGithub } from "../../../content/projects/githubSync";
+import {
+  isPersonalProjectSlug,
+  syncPersonalProjectsWithGithub,
+  syncProjectsWithGithub,
+} from "../../../content/projects/githubSync";
 import { ref, computed, watch, onMounted } from "vue";
 
 import type { Locale } from "../../../i18n/types";
@@ -21,6 +25,10 @@ const loadedPreviews = ref<ProjectPreview[] | null>(null);
 
 const loadPreviews = async () => {
   const currentLocale = locale.value as Locale;
+  if (isPersonalProjectSlug(projectId)) {
+    loadedPreviews.value = await syncPersonalProjectsWithGithub(currentLocale);
+    return;
+  }
   const module = await previews[currentLocale]();
   loadedPreviews.value = await syncProjectsWithGithub(module.default, currentLocale);
 };

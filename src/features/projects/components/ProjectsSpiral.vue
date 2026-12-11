@@ -202,7 +202,13 @@ const createTitleFallbackTexture = (title: string): CanvasTexture => {
 const buildCards = () => {
   if (!scene || !props.previews.length) return;
 
-  // Clear previous cards if previews reload on language switch or GitHub sync
+  frontIndex.value = 0;
+  hoveredIndex.value = null;
+  scrollPhase = 0;
+  dragAngleOffset = 0;
+  dragVelocity = 0;
+
+  // Clear previous cards if previews reload on language switch, collection switch, or GitHub sync
   for (const card of cards) {
     scene.remove(card.mesh);
     card.mesh.material.dispose();
