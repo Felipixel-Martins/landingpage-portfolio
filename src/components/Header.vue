@@ -45,8 +45,11 @@ const handleBackClick = () => {
 };
 
 const handleLogoClick = () => {
-  if (!lenis.value) return;
-  lenis.value.scrollTo(0);
+  if (lenis.value) {
+    lenis.value.scrollTo(0);
+  } else {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 };
 
 const classNames = computed(() => {
@@ -94,10 +97,14 @@ const getInTouchClassNames = computed(() => {
       :class="{
         'header-logo': true,
         'header-logo-isProjectPage': projectId !== null,
-        'header-logo-clickable': scrolledPastHeroVisible,
+        'header-logo-clickable': projectId === null,
         'children-unclickable': true,
       }"
+      role="button"
+      tabindex="0"
+      aria-label="Voltar para o início"
       @click="handleLogoClick"
+      @keydown.enter="handleLogoClick"
       data-sound="click"
       data-hoversound="hover"
       data-cursor="circle-white"
@@ -208,10 +215,18 @@ const getInTouchClassNames = computed(() => {
   &-logo {
     cursor: pointer;
     display: flex;
+    align-items: center;
     gap: var(--space-xs);
-    transition: color 0.2s ease-in-out;
-    opacity: var(--scrolled);
-    pointer-events: none;
+    transition:
+      color 0.2s ease-in-out,
+      opacity 0.2s ease-in-out,
+      transform 0.2s ease-in-out;
+    opacity: 1;
+    pointer-events: auto;
+
+    &:hover {
+      transform: scale(1.05);
+    }
 
     &-clickable {
       pointer-events: all;
@@ -228,10 +243,12 @@ const getInTouchClassNames = computed(() => {
     }
 
     &-image {
-      width: 36px;
+      width: 42px;
+      height: 42px;
 
       @include mixins.mq("md") {
-        width: 40px;
+        width: 48px;
+        height: 48px;
       }
     }
 
