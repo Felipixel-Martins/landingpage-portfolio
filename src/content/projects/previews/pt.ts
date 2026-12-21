@@ -1,4 +1,2 @@
-import type { ProjectPreview } from "../../types";
-
-// Projects live in the 3D spin (public/spin/content.js).
-export default [] as ProjectPreview[];
+// Same projects in every language for now (English).
+export { default } from "./en";

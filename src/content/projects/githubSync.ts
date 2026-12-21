@@ -468,6 +468,12 @@ export const syncProjectsWithGithub = async (
   locale: Locale,
   force = false,
 ): Promise<ProjectPreview[]> => {
+  // Featured projects are curated in previews/en.ts; there is no course-folder repo to merge from.
+  if (basePreviews.length) {
+    void locale;
+    void force;
+    return basePreviews;
+  }
   const knownSlugs = new Set(basePreviews.map((p) => p.slug));
   const normalizedBase = basePreviews.map((p) => ({
     ...p,

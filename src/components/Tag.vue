@@ -27,6 +27,61 @@ const classes = computed(() => ["tag", `tag-variant-${props.variant}`]);
   }
 
   &-variant {
+    &-react-native {
+      background-color: #61dafb;
+      color: #0f2e36;
+    }
+
+    &-mongodb {
+      background-color: #47a248;
+      color: white;
+    }
+
+    &-java {
+      background-color: #b07219;
+      color: white;
+    }
+
+    &-lua {
+      background-color: #3d3dff;
+      color: white;
+    }
+
+    &-docker {
+      background-color: #2496ed;
+      color: white;
+    }
+
+    &-supabase {
+      background-color: #3ecf8e;
+      color: #0b2b1c;
+    }
+
+    &-capacitor {
+      background-color: #119eff;
+      color: white;
+    }
+
+    &-express {
+      background-color: #303030;
+      color: white;
+    }
+
+    &-gsap {
+      background-color: #88ce02;
+      color: #1c2a00;
+    }
+
+    &-unity {
+      background-color: #222c37;
+      color: white;
+    }
+
+    &-prisma {
+      background-color: #2d3748;
+      color: white;
+    }
+
     &-three {
       background-color: #ed9c55;
       color: #492708;
