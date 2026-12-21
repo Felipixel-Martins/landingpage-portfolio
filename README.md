@@ -1,112 +1,50 @@
-# Portfólio Pessoal
+# Maxwell Agyakwa-Otsiwa · 3D Portfolio
 
-Um portfólio pessoal interativo, desenvolvido para apresentar projetos de desenvolvimento de software, trabalhos acadêmicos e experimentos criativos por meio de uma experiência digital imersiva.
+An interactive portfolio in two acts:
 
-🌐 **Acesse o projeto:** https://felipixel-martins.github.io/landingpage-portfolio/
+1. **The room.** A stylised 3D workspace where my character (styled after my avatar) types at the desk. Scrolling moves the camera through the room, into an About hologram, and on to a contact scene.
+2. **The spin.** My projects section is a full 3D spin: glass cards spiral around a quantum-computer core inside a glowing network. About, Tech Stack, 16 projects, Education and Contact are each a card, and the front card's details slide in beside it.
 
-O projeto combina ambiente 3D, animações de personagem, navegação interativa e uma galeria visual de projetos, com o objetivo de oferecer uma experiência mais envolvente do que a de um portfólio tradicional.
+Live: https://maxorleans55.github.io/landingpage-portfolio/
 
-## Visão Geral
+## Built with
 
-O portfólio é estruturado em torno de duas experiências principais:
-
-- **Ambiente 3D Interativo:** Um espaço de trabalho digital estilizado, com um personagem em frente ao computador, monitores, móveis e elementos decorativos. Esse ambiente funciona como a primeira apresentação do portfólio ao visitante.
-- **Galeria de Projetos em 3D:** Uma galeria imersiva no formato Spiral 3D, na qual os projetos são apresentados em cartões interativos. O visitante pode explorar os trabalhos, selecionar um projeto, consultar sua descrição e acessar a demonstração ou o código-fonte.
-
-A proposta é unir apresentação visual, interatividade e organização dos projetos em uma única experiência.
-
-## Principais Funcionalidades
-
-- Ambiente de trabalho 3D interativo.
-- Personagem 3D com animações de repouso, digitação e movimentos de cabeça.
-- Interações sutis com o cursor e movimento de paralaxe da câmera.
-- Movimentação da câmera e transições controladas pela rolagem da página.
-- Galeria de projetos interativa em Spiral 3D.
-- Páginas individuais com detalhes e informações dos projetos.
-- Organização por categorias, tecnologias e links externos.
-- Layout responsivo e otimizações de desempenho.
-- Suporte a conteúdo em múltiplos idiomas.
-
-## Tecnologias Utilizadas
-
-| Tecnologia | Finalidade |
+| Technology | Used for |
 |---|---|
-| Vue 3 | Desenvolvimento da interface e componentes |
-| TypeScript | Tipagem estática e lógica da aplicação |
-| Vite | Ambiente de desenvolvimento e compilação |
-| Three.js | Renderização 3D e WebGL |
-| GSAP | Animações e transições |
-| Lenis | Rolagem suave da página |
-| Howler | Gerenciamento de áudio |
-| GLSL | Criação de shaders e efeitos visuais |
-| SCSS | Estilização e organização de estilos reutilizáveis |
+| Vue 3 + TypeScript + Vite | App and build |
+| Three.js + GLSL | Room scene, character, the spin |
+| GSAP + Lenis | Scroll-driven camera and animations |
+| Howler | Sound |
+| EmailJS | Contact form in the spin |
 
-Ferramentas e recursos adicionais de modelagem 3D poderão ser utilizados na criação, preparação e animação do personagem e dos elementos do ambiente.
-
-## Gerenciamento de Conteúdo
-
-### Projetos
-
-As descrições e informações dos projetos são organizadas por idioma:
-
-```text
-src/content/projects/{en,de}/<slug>.ts
-```
-
-Cada projeto pode conter:
-
-- Título e descrição.
-- Categoria e etiquetas de tecnologias.
-- Imagens e outros arquivos de mídia.
-- Links externos, como demonstrações e repositórios do GitHub.
-
-## Instalação e Execução
-
-### Pré-requisitos
-
-- Node.js
-- npm
-
-### Clonando o repositório
-
-```bash
-git clone <url-do-repositorio>
-cd <pasta-do-projeto>
-```
-
-### Instalando as dependências
+## Run it
 
 ```bash
 npm install
+npm run dev      # http://localhost:3000/landingpage-portfolio/
+npm run build    # production build in dist/
 ```
 
-### Executando o projeto
+Pushing to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`).
 
-Para iniciar o servidor de desenvolvimento:
+## Where things live
 
-```bash
-npm run dev
-```
-
-O servidor será iniciado na porta **3000**, utilizando a configuração `strictPort`.
-
-### Scripts Disponíveis
-
-| Comando | Descrição |
+| What | Where |
 |---|---|
-| `npm run dev` | Inicia o servidor de desenvolvimento na porta 3000 |
-| `npm run build` | Executa o `vue-tsc` e gera a versão de produção na pasta `dist/` |
-| `npm run preview` | Executa localmente a versão compilada para produção |
-| `npm run typecheck` | Verifica os tipos TypeScript utilizando `vue-tsc -b` |
+| Spin content (about, stack, projects, education, contact) | `public/spin/content.js` |
+| Spin engine and detail panel | `public/spin/index.html`, `panel.js`, `panel.css` |
+| Projects section that embeds the spin | `src/features/home/components/Projects.vue` |
+| Name, tagline, texts (EN / PT / DE) | `src/i18n/messages/namespaces/common/*.json`, `Hero.vue`, `BoxDetails.vue`, `BoxDescription.vue` |
+| Skills list in the About scene | `src/features/home/components/BoxServices.vue` |
+| Social links | `src/content/social.ts` |
+| Character look (skin, hair, face, shirt) | `src/assets/textures/head.webp`, `matcap-skin.webp`, `matcap-gray.webp`, `face-spritesheet.png` |
 
-## Conceito e Direção Visual
+## Credits
 
-O desenvolvimento do portfólio é orientado por três princípios:
+- The room experience (Vue app, 3D room, character and its animations, sounds) is based on the portfolio by **[Felipe Martins](https://github.com/Felipixel-Martins)**, used with his permission and restyled with my content.
+- The spin is built on [spine-portfolio](https://github.com/qinxinyu0408/spine-portfolio) by qinxinyu0408 (MIT, see `public/spin/LICENSE-spine-portfolio`), with a code-built quantum core and plexus network in place of the original model and particles.
+- three.js (MIT), Oxanium and Urbanist fonts (SIL OFL).
 
-**Imersão** — Criar um ambiente que transmita a sensação de entrar em um espaço de trabalho digital pessoal, em vez de simplesmente navegar por um site convencional.
+## The 3D character
 
-**Interatividade** — Utilizar animações, elementos 3D, movimentação de câmera e transições controladas pela rolagem para tornar a navegação mais natural e envolvente.
-
-**Clareza** — Mesmo com uma apresentação visual elaborada, manter os projetos fáceis de encontrar, compreender e acessar.
-
-O desempenho, a acessibilidade e a adaptação a diferentes dispositivos também são considerados durante o desenvolvimento.
+The room's character is Maxwell's own avatar: a full-body picture turned into a 3D model with Microsoft TRELLIS (image-to-3D), rigged with Adobe Mixamo, and animated with Mixamo clips (Typing, Sitting, Waving, Idle). The asleep, waking-up and arms-crossed poses are built from the Idle clip in code. All seven clips are combined into `src/assets/models/avatar.glb`.

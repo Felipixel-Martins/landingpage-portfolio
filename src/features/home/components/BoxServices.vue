@@ -113,38 +113,38 @@ const handleTimelineCreated = (timeline: gsap.core.Timeline, delay: number) => {
 };
 
 const SERVICES_EN = [
-  { name: "HTML5 & CSS3" },
-  { name: "Responsive Design" },
-  { name: "JavaScript" },
-  { name: "TypeScript" },
-  { name: "React" },
-  { name: "Node.js" },
-  { name: "PHP & MySQL" },
-  { name: "Figma" },
+  { name: "TypeScript & JavaScript" },
+  { name: "React & Next.js" },
+  { name: "Vue 3" },
+  { name: "React Native & Expo" },
+  { name: "Three.js & WebGL" },
+  { name: "Node.js & Express" },
+  { name: "MongoDB & PostgreSQL" },
+  { name: "Java" },
   { name: "Git & GitHub" },
 ] as const satisfies { name: string }[];
 
 const SERVICES_PT = [
-  { name: "HTML5 & CSS3" },
-  { name: "Design Responsivo" },
-  { name: "JavaScript" },
-  { name: "TypeScript" },
-  { name: "React" },
-  { name: "Node.js" },
-  { name: "PHP & MySQL" },
-  { name: "Figma" },
+  { name: "TypeScript & JavaScript" },
+  { name: "React & Next.js" },
+  { name: "Vue 3" },
+  { name: "React Native & Expo" },
+  { name: "Three.js & WebGL" },
+  { name: "Node.js & Express" },
+  { name: "MongoDB & PostgreSQL" },
+  { name: "Java" },
   { name: "Git & GitHub" },
 ] as const satisfies { name: string }[];
 
 const SERVICES_DE = [
-  { name: "HTML5 & CSS3" },
-  { name: "Responsives Design" },
-  { name: "JavaScript" },
-  { name: "TypeScript" },
-  { name: "React" },
-  { name: "Node.js" },
-  { name: "PHP & MySQL" },
-  { name: "Figma" },
+  { name: "TypeScript & JavaScript" },
+  { name: "React & Next.js" },
+  { name: "Vue 3" },
+  { name: "React Native & Expo" },
+  { name: "Three.js & WebGL" },
+  { name: "Node.js & Express" },
+  { name: "MongoDB & PostgreSQL" },
+  { name: "Java" },
   { name: "Git & GitHub" },
 ] as const satisfies { name: string }[];
 

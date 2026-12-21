@@ -1,16 +1,22 @@
 import type { Locale } from "../../i18n/types";
 
 export const projectIds = [
-  "app-barbearia",
-  "app-community-recycling",
-  "calculadora",
-  "sistema-unidades-conservacao",
-  "site-mecanica-silva",
-  "site-responsive",
-  "carta-ong",
-  "combinadores-css",
-  "tigre-extincao",
-  "formulario-php",
+  "school-management-system",
+  "ustwo",
+  "planstudy",
+  "christmas-at-legon",
+  "multi-bot",
+  "plus-one-wings",
+  "christmas-tree-gallery",
+  "dcit-prep",
+  "aeroquant-labs",
+  "smart-service-optimizer",
+  "light-yagami-bot",
+  "father-s-day-web-app",
+  "harrison-birthday",
+  "bud-go",
+  "gift-card-manager",
+  "study-group-timetable"
 ];
 
 function simplifyModules(glob: Record<string, any>) {

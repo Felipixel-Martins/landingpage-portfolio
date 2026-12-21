@@ -25,7 +25,18 @@ export type TagVariant =
   | "tailwind"
   | "vue"
   | "python"
-  | "vite";
+  | "vite"
+  | "react-native"
+  | "mongodb"
+  | "java"
+  | "lua"
+  | "docker"
+  | "supabase"
+  | "capacitor"
+  | "express"
+  | "gsap"
+  | "unity"
+  | "prisma";
 
 export const tagLabels = {
   three: "Three.js",
@@ -55,4 +66,15 @@ export const tagLabels = {
   vue: "Vue.js",
   python: "Python",
   vite: "Vite",
+  "react-native": "React Native",
+  "mongodb": "MongoDB",
+  "java": "Java",
+  "lua": "Luau",
+  "docker": "Docker",
+  "supabase": "Supabase",
+  "capacitor": "Capacitor",
+  "express": "Express",
+  "gsap": "GSAP",
+  "unity": "Unity",
+  "prisma": "Prisma",
 } as const satisfies Record<TagVariant, string>;

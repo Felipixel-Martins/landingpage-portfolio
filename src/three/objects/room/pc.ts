@@ -138,7 +138,7 @@ const createPlaqueTexture = (subtitle: string): CanvasTexture => {
   ctx.font = "900 90px Urbanist, system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("FELIPE", canvas.width / 2, 100);
+  ctx.fillText("MAX", canvas.width / 2, 100);
 
   ctx.fillStyle = "#cbd5e1";
   ctx.font = "700 22px Urbanist, system-ui, sans-serif";
@@ -618,7 +618,7 @@ const buildPC = () => {
   shroud.position.set(-0.162, 0.115, 0);
   pcGroup.add(shroud);
 
-  // Glued "FELIPE" nameplates on Front (+Z) & Side (-X)
+  // Glued "MAX" nameplates on Front (+Z) & Side (-X)
   const frontPlaque = createPlaque(0.26, 0.098, "ADS • BRASIL");
   frontPlaque.position.set(0, 0.135, 0.303);
   pcGroup.add(frontPlaque);

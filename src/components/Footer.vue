@@ -49,12 +49,12 @@ const { withSocial = true } = defineProps<Props>();
           <span>{{ t("working-at") }}</span>
           <Clickable renderAs="div">
             <Link
-              href="https://cp.etc.br/"
+              href="https://github.com/Felipixel-Martins"
               class="footer-link children-unclickable"
               external
               data-cursor="circle-white"
               data-hoversound="hover"
-              >cp.etc.br</Link
+              >Felipe Martins</Link
             >
           </Clickable>
         </div>

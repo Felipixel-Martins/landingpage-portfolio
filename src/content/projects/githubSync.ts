@@ -3,7 +3,7 @@ import type { Locale } from "../../i18n/types";
 import type { TagVariant } from "../../components/tagVariants";
 import type { ProjectContent, ProjectPreview } from "../types";
 
-const GITHUB_OWNER = "Felipixel-Martins";
+const GITHUB_OWNER = "Maxorleans55";
 const GITHUB_ADS_REPO = "ads-responsive-web-development";
 const GITHUB_BRANCH = "main";
 const GITHUB_API_ADS_ROOT = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_ADS_REPO}/contents`;
@@ -468,6 +468,12 @@ export const syncProjectsWithGithub = async (
   locale: Locale,
   force = false,
 ): Promise<ProjectPreview[]> => {
+  // Featured projects are curated in previews/en.ts; there is no course-folder repo to merge from.
+  if (basePreviews.length) {
+    void locale;
+    void force;
+    return basePreviews;
+  }
   const knownSlugs = new Set(basePreviews.map((p) => p.slug));
   const normalizedBase = basePreviews.map((p) => ({
     ...p,

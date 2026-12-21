@@ -1,10 +1,8 @@
-<script setup lang="ts">
-const logoSrc = `${import.meta.env.BASE_URL}assets/aistudio/image_383928a3.png`;
-</script>
+<script setup lang="ts"></script>
 
 <template>
-  <span class="logo-badge">
-    <img :src="logoSrc" alt="FM" class="logo-image" />
+  <span class="logo-badge" aria-label="Max">
+    <span class="logo-text">MAX<span class="logo-dot">.</span></span>
   </span>
 </template>
 
@@ -13,18 +11,18 @@ const logoSrc = `${import.meta.env.BASE_URL}assets/aistudio/image_383928a3.png`;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 1 / 1;
-  background-color: transparent;
-  border: none;
-  box-shadow: none;
-  overflow: visible;
+  height: 100%;
 }
 
-.logo-image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-  user-select: none;
+.logo-text {
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: currentColor;
+}
+
+.logo-dot {
+  color: #2ad0b0;
 }
 </style>

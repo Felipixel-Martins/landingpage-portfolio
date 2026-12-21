@@ -36,8 +36,24 @@ const init = () => {
   gsap.ticker.add(tick);
 };
 
-const getMaterial = (name: string): Material | null => {
+const getMaterial = (name: string, source?: Material | Material[]): Material | null => {
   if (name === "face") return face.getMaterial();
+  if (name === "max") {
+    // Max's own character (image-to-3D + Mixamo rig): textured, with the same reveal/ambient uniforms
+    const sourceMat = (Array.isArray(source) ? source[0] : source) as Material & { map?: Texture | null };
+    const texture = sourceMat?.map ?? resources.items["head-texture"];
+    texture.flipY = false;
+    texture.colorSpace = LinearSRGBColorSpace;
+    return new ShaderMaterial({
+      vertexShader: headVertexShader,
+      fragmentShader: headFragmentShader,
+      transparent: true,
+      uniforms: {
+        uHeadTexture: { value: texture },
+        ...uniforms,
+      },
+    });
+  }
   if (name === "head") {
     const texture = resources.items["head-texture"];
     texture.flipY = false;
@@ -100,11 +116,12 @@ const setupMesh = () => {
 
   mesh.traverse((child) => {
     if (child instanceof Mesh) {
-      const mat = getMaterial(child.name);
+      const mat = getMaterial(child.name, child.material);
       if (!mat) return;
       child.material = mat;
       child.frustumCulled = false;
       child.renderOrder = child.name === "face" ? 25 : 24;
+      if (child.name === "max") child.material.depthWrite = true;
 
       const hasMatcap = assignMatcap(child);
       if (hasMatcap) {
@@ -120,11 +137,12 @@ const setupMesh = () => {
     mesh.remove(brain);
   }
 
-  mesh.rotation.z = 0;
+  // the old rig needs z cleared; the new rig (mesh "max") is turned half a circle and must keep its rotation
+  if (!mesh.getObjectByName("max")) mesh.rotation.z = 0;
 
   transform.add(mesh);
 
-  rightHandBone = mesh.getObjectByName("bone-right-hand") as Bone;
+  rightHandBone = (mesh.getObjectByName("bone-right-hand") ?? mesh.getObjectByName("mixamorigRightHand")) as Bone;
 
   scene.instance.add(transform);
 };
