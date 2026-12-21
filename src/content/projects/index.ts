@@ -1,17 +1,7 @@
 import type { Locale } from "../../i18n/types";
 
-export const projectIds = [
-  "app-barbearia",
-  "app-community-recycling",
-  "calculadora",
-  "sistema-unidades-conservacao",
-  "site-mecanica-silva",
-  "site-responsive",
-  "carta-ong",
-  "combinadores-css",
-  "tigre-extincao",
-  "formulario-php",
-];
+// Project pages are not used: projects live in the 3D spin (public/spin/content.js).
+export const projectIds: string[] = [];
 
 function simplifyModules(glob: Record<string, any>) {
   const result: Record<string, any> = {};

@@ -32,7 +32,7 @@ interface CodeToken {
 
 const CODE_LINES: ReadonlyArray<ReadonlyArray<CodeToken>> = [
   [
-    { text: "// Felipe Martins • ADS 2026 UNIVALI", color: "#64748b" },
+    { text: "// Maxwell Agyakwa-Otsiwa • CS @ UG Legon", color: "#64748b" },
   ],
   [
     { text: "import ", color: "#f472b6" },
@@ -52,7 +52,7 @@ const CODE_LINES: ReadonlyArray<ReadonlyArray<CodeToken>> = [
     { text: "const ", color: "#c084fc" },
     { text: "REPO_URL", color: "#38bdf8" },
     { text: " = ", color: "#94a3b8" },
-    { text: "'ads-responsive-web-dev'", color: "#86efac" },
+    { text: "'Maxorleans55'", color: "#86efac" },
     { text: ";", color: "#94a3b8" },
   ],
   [

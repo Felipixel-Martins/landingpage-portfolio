@@ -102,7 +102,7 @@ const getInTouchClassNames = computed(() => {
       }"
       role="button"
       tabindex="0"
-      aria-label="Voltar para o início"
+      aria-label="Back to the start"
       @click="handleLogoClick"
       @keydown.enter="handleLogoClick"
       data-sound="click"
@@ -116,7 +116,7 @@ const getInTouchClassNames = computed(() => {
         renderAs="a"
         variant="accent"
         :aria-label="t('get-in-touch')"
-        href="https://github.com/Felipixel-Martins/ads-responsive-web-development"
+        href="https://github.com/Maxorleans55"
         external
         :class="getInTouchClassNames"
         data-cursor="circle-white"
