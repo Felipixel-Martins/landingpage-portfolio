@@ -44,3 +44,7 @@ Pushing to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`).
 - The room experience (Vue app, 3D room, character and its animations, sounds) is based on the portfolio by **[Felipe Martins](https://github.com/Felipixel-Martins)**, used with his permission and restyled with my content.
 - The spin is built on [spine-portfolio](https://github.com/qinxinyu0408/spine-portfolio) by qinxinyu0408 (MIT, see `public/spin/LICENSE-spine-portfolio`), with a code-built quantum core and plexus network in place of the original model and particles.
 - three.js (MIT), Oxanium and Urbanist fonts (SIL OFL).
+
+## The 3D character
+
+The room's character is Maxwell's own avatar: a full-body picture turned into a 3D model with Microsoft TRELLIS (image-to-3D), rigged with Adobe Mixamo, and animated with Mixamo clips (Typing, Sitting, Waving, Idle). The asleep, waking-up and arms-crossed poses are built from the Idle clip in code. All seven clips are combined into `src/assets/models/avatar.glb`.

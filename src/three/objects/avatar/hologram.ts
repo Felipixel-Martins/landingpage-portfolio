@@ -11,12 +11,13 @@ import { aboutProgress } from "../../../animations/transitions/about";
 
 import type { Material, BufferGeometry, Object3D, Skeleton } from "three";
 
-const GEOMETRY_NAMES: string[] = ["black", "gray", "skin", "white", "head", "brain"];
+const GEOMETRY_NAMES: string[] = ["black", "gray", "skin", "white", "head", "brain", "max"];
 
 let mesh: SkinnedMesh | null = null;
 let material: Material | null = null;
 let geometry: BufferGeometry | null = null;
 let skeleton: Skeleton | null = null;
+let bindMatrix: Matrix4 | null = null;
 
 const currentProgress = { value: 0 };
 const transform = new Group();
@@ -33,8 +34,10 @@ const setupSkeleton = () => {
   if (skeleton) return;
   const resource = resources.items["avatar-model"];
   const cloned = cloneSkeleton(resource.scene.children[0]);
-  const black: SkinnedMesh = cloned.getObjectByName("black") as SkinnedMesh;
+  const black: SkinnedMesh = (cloned.getObjectByName("black") ?? cloned.getObjectByName("max")) as SkinnedMesh;
   skeleton = black.skeleton;
+  // the new rig (mesh "max") carries its armature turn and scale in the bind matrix
+  if (black.name === "max") bindMatrix = black.bindMatrix.clone();
 };
 
 const setupGeometry = () => {
@@ -69,13 +72,15 @@ const setupMesh = () => {
   if (mesh) return;
   material = getHologramMaterial();
   mesh = new SkinnedMesh(geometry!, material!);
-  mesh.bind(skeleton!, new Matrix4());
-  mesh.add(skeleton!.bones[0] as Object3D);
+  mesh.bind(skeleton!, bindMatrix ?? new Matrix4());
+  // attach the root bone (the new rig lists the head first, not the hips)
+  const rootBone = skeleton!.bones.find((b) => !(b.parent as Object3D & { isBone?: boolean })?.isBone) ?? skeleton!.bones[0];
+  mesh.add(rootBone as Object3D);
   const resource = resources.items["avatar-model"];
 
   mesh.rotation.copy(resource.scene.children[0].rotation);
   mesh.scale.copy(resource.scene.children[0].scale);
-  mesh.rotation.z = 0;
+  if (!resource.scene.children[0].getObjectByName("max")) mesh.rotation.z = 0;
 
   mesh.frustumCulled = false;
   mesh.renderOrder = 23;
